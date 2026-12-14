@@ -1,0 +1,107 @@
+/* The live frame is exactly what gets captured, including on rotation. */
+#camera video { object-fit: contain; }
+#cameraAlbum, #cameraNative { display: none; }
+#cameraHint {
+  text-align: center;
+  font-size: var(--fruit-font-small);
+  margin-top: 10px;
+}
+
+#camera[open][data-mobile="true"] {
+  --camera-bg: #10211c;
+  display: grid;
+  grid-template: "header" auto "frame" minmax(0, 1fr) "controls" auto / minmax(0, 1fr);
+  gap: 12px;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+           max(20px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  margin: 0;
+  background: var(--camera-bg);
+  color: #f9fcf4;
+  border-radius: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  animation: none;
+}
+#camera[data-mobile="true"] .row {
+  grid-area: header;
+  margin: 0;
+  padding-left: 6px;
+}
+#camera[data-mobile="true"] h2 { font-size: 1.07rem; }
+#camera[data-mobile="true"] .icon-btn {
+  color: white;
+  background: #ffffff1f;
+}
+#camera[data-mobile="true"] video {
+  grid-area: frame;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  border-radius: 0;
+  background: var(--camera-bg);
+}
+#camera[data-mobile="true"] #cameraHint {
+  grid-area: frame;
+  place-self: center;
+  width: min(100%, 22em);
+  margin: 0;
+  padding: 12px 18px;
+  border-radius: 16px;
+  color: #f3f9f2;
+  background: #203b32;
+}
+#camera[data-mobile="true"] .camera-controls {
+  grid-area: controls;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  justify-items: center;
+  gap: 8px;
+}
+#camera[data-mobile="true"] .secondary {
+  display: flex;
+  padding: 0 8px;
+  background: transparent;
+  box-shadow: none;
+  min-width: 72px;
+  color: #f3f9f2;
+  font-size: .94rem;
+}
+#camera[data-mobile="true"] #snap {
+  width: 72px;
+  height: 72px;
+  min-height: 0;
+  margin: 4px;
+  padding: 0;
+  border-radius: 50%;
+  background: #f6fcf5;
+  box-shadow: inset 0 0 0 3px #f6fcf5, inset 0 0 0 7px var(--camera-bg);
+  color: #103c2f;
+  font-size: .96rem;
+}
+#camera[data-mobile="true"][data-state="failed"] .camera-controls {
+  grid-template-columns: 1fr 1fr;
+}
+#camera[data-mobile="true"][data-state="failed"] .secondary {
+  background: #ffffff1f;
+  width: 100%;
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  #camera[open][data-mobile="true"] {
+    grid-template: "header header" auto "frame controls" minmax(0, 1fr) / minmax(0, 1fr) auto;
+    gap: 6px;
+    padding-block: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-bottom));
+  }
+  #camera[data-mobile="true"] .camera-controls,
+  #camera[data-mobile="true"][data-state="failed"] .camera-controls {
+    grid-template-columns: 1fr;
+    align-content: center;
+  }
+  #camera[data-mobile="true"] .secondary { min-height: 44px; }
+}

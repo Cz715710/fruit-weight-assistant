@@ -1,0 +1,166 @@
+{
+  "schema": 1,
+  "catalog_version": "whole-fruit-literature-2026-12-02",
+  "density_unit": "g/mL",
+  "entries": [
+    {
+      "id": "apple-zhang2019-cross-cultivar",
+      "species": "apple",
+      "value_g_ml": 0.82,
+      "source_type": "reference-constant",
+      "citation": "张彪等，2019，21 个苹果品种、34 份鲜果样品，整果密度总体参考。https://doi.org/10.3864/j.issn.0578-1752.2019.01.012",
+      "calibrated": false,
+      "default": true,
+      "train_ids": [],
+      "label": "多品种苹果",
+      "selection_rule": "原文汇总均值，范围为论文样品组统计范围。",
+      "group_mean_range_g_ml": [
+        0.77,
+        0.86
+      ],
+      "provenance": {
+        "source_id": "D02",
+        "locator": "表 3，X3 密度，使用作者报告的样品组总体均值 0.82 g/cm³。",
+        "doi": "10.3864/j.issn.0578-1752.2019.01.012",
+        "url": "https://www.chinaagrisci.com/EN/10.3864/j.issn.0578-1752.2019.01.012",
+        "original_unit": "g/cm³",
+        "unit_conversion": "与 g/mL 数值相同",
+        "applicable_condition": "文献指定鲜整果实及其研究条件",
+        "source_group_ids": [
+          "D02-1",
+          "D02-2",
+          "D02-3",
+          "D02-4",
+          "D02-5",
+          "D02-6",
+          "D02-7",
+          "D02-8",
+          "D02-9",
+          "D02-10",
+          "D02-11",
+          "D02-12",
+          "D02-13",
+          "D02-14",
+          "D02-15",
+          "D02-16",
+          "D02-17",
+          "D02-18",
+          "D02-19",
+          "D02-20",
+          "D02-21",
+          "D02-22",
+          "D02-23",
+          "D02-24",
+          "D02-25",
+          "D02-26",
+          "D02-27",
+          "D02-28",
+          "D02-29",
+          "D02-30",
+          "D02-31",
+          "D02-32",
+          "D02-33",
+          "D02-34"
+        ]
+      }
+    },
+    {
+      "id": "apple-fuji-zhu2022",
+      "species": "apple",
+      "cultivar": "Fuji",
+      "value_g_ml": 0.915,
+      "group_mean_range_g_ml": [
+        0.91,
+        0.92
+      ],
+      "source_type": "reference-constant",
+      "citation": "Zhu 等（2022）表 1，鲜整富士，已报道组均值范围的中点。https://www.jstage.jst.go.jp/article/fstr/28/1/28_FSTR-D-21-00178/_html/-char/en",
+      "calibrated": false,
+      "default": false,
+      "train_ids": [],
+      "label": "富士苹果",
+      "selection_rule": "文献组均值最小、最大值的中点，用于鲜整富士参考。",
+      "provenance": {
+        "source_id": "D01",
+        "locator": "表 1，压缩前六组 ρ 密度；取组均值范围中点。",
+        "doi": "10.3136/fstr.FSTR-D-21-00178",
+        "url": "https://www.jstage.jst.go.jp/article/fstr/28/1/28_FSTR-D-21-00178/_html/-char/en",
+        "original_unit": "g/cm³",
+        "unit_conversion": "与 g/mL 数值相同",
+        "applicable_condition": "文献指定鲜整果实及其研究条件",
+        "source_group_ids": [
+          "D01-Fuji-0N",
+          "D01-Fuji-40N",
+          "D01-Fuji-80N",
+          "D01-Fuji-160N",
+          "D01-Fuji-320N",
+          "D01-Fuji-640N"
+        ]
+      }
+    },
+    {
+      "id": "orange-navel-dirpan2015",
+      "species": "orange",
+      "cultivar": "Navel",
+      "value_g_ml": 0.94025,
+      "group_mean_range_g_ml": [
+        0.9152,
+        0.9653
+      ],
+      "source_type": "reference-constant",
+      "citation": "Dirpan 等（2015）表 4，脐橙五个规格组均值范围的中点。https://www.jstage.jst.go.jp/article/jafps/41/3/41_103/_pdf",
+      "calibrated": false,
+      "default": true,
+      "train_ids": [],
+      "label": "脐橙",
+      "selection_rule": "文献脐橙五规格组均值最小、最大值的中点。",
+      "provenance": {
+        "source_id": "D03",
+        "locator": "表 4，Navel S、M、L、2L、3L 行 Pₐ；取组均值范围中点。",
+        "doi": "10.5891/jafps.41.103",
+        "url": "https://www.jstage.jst.go.jp/article/jafps/41/3/41_103/_article/-char/en",
+        "original_unit": "g/cm³",
+        "unit_conversion": "与 g/mL 数值相同",
+        "applicable_condition": "文献指定鲜整果实及其研究条件",
+        "source_group_ids": [
+          "D03-Navel-S",
+          "D03-Navel-M",
+          "D03-Navel-L",
+          "D03-Navel-2L",
+          "D03-Navel-3L"
+        ]
+      }
+    }
+  ],
+  "note": "运行参考值，单位 g/mL。保留文献出处和派生方式。未附各组数据、原始表格和研究集。",
+  "literature_sources": {
+    "D01": {
+      "source_id": "D01",
+      "citation": "Zhu, J., Zhu, D., Wang, L., Xue, K., Liao, J., & Zhang, S.（2022）. Effects of compression damage on mechanical behavior and quality attributes of apple fruit. Food Science and Technology Research, 28(1), 53–65.",
+      "doi": "10.3136/fstr.FSTR-D-21-00178",
+      "url": "https://www.jstage.jst.go.jp/article/fstr/28/1/28_FSTR-D-21-00178/_html/-char/en",
+      "license": {
+        "article": "CC BY-NC-SA 4.0",
+        "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+        "note": "仅摘录带出处的数值和自编字段，保留原文许可说明。"
+      }
+    },
+    "D02": {
+      "source_id": "D02",
+      "citation": "张彪、刘璇、毕金峰、吴昕烨、金鑫、李旋、李潇（2019）。基于BP人工神经网络算法的苹果制干适宜性评价。《中国农业科学》52(1)，129–142。",
+      "doi": "10.3864/j.issn.0578-1752.2019.01.012",
+      "url": "https://www.chinaagrisci.com/EN/10.3864/j.issn.0578-1752.2019.01.012",
+      "reuse_note": "期刊公开发表。此次整理仅转录与整果密度直接相关的事实和单位，附原论文出处。未查到明确的单独数据再分发许可证。"
+    },
+    "D03": {
+      "source_id": "D03",
+      "citation": "Dirpan, A., Hikida, Y., Chiba, H., & Ogawa, Y.（2015）. Mathematical Modeling of Intercellular Space Volume of Citrus Fruits. Food Preservation Science, 41(3), 103–110.",
+      "doi": "10.5891/jafps.41.103",
+      "url": "https://www.jstage.jst.go.jp/article/jafps/41/3/41_103/_article/-char/en",
+      "license": {
+        "article": "出版页标示免费阅读，版权为 Japan Association of Food Preservation Scientists（2015），未发现再分发许可声明。",
+        "note": "仅记录有出处的报告数值和自编字段。"
+      }
+    }
+  }
+}

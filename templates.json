@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "species": "apple",
+  "note": "真实苹果形状模板库。单模板与多模板对照只有在存在经真实开发果拟合、可追溯的模板时才可用；当前为空，接口会返回 unavailable 而不是编造模板克数。",
+  "templates": [],
+  "training_entries": []
+}

@@ -1,0 +1,40 @@
+name: fruit-review
+services:
+  app:
+    image: "${FRUIT_IMAGE:-fruit-review:local}"
+    platform: linux/amd64
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      args:
+        PIP_INDEX_URL: "${PIP_INDEX_URL:-https://pypi.org/simple}"
+    restart: unless-stopped
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports:
+      - "127.0.0.1:8765:8765"
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=1g
+    volumes:
+      - review_data:/data
+    environment:
+      DEEPSEEK_API_KEY: "${DEEPSEEK_API_KEY:-}"
+      FRUIT_SCENE_CLOUD_PROVIDER: "${FRUIT_SCENE_CLOUD_PROVIDER:-}"
+      FRUIT_SCENE_CLOUD_URL: "${FRUIT_SCENE_CLOUD_URL:-}"
+      FRUIT_SCENE_CLOUD_MODEL: "${FRUIT_SCENE_CLOUD_MODEL:-}"
+      FRUIT_SCENE_CLOUD_API_KEY: "${FRUIT_SCENE_CLOUD_API_KEY:-}"
+      FRUIT_SCENE_CLOUD_TIMEOUT_S: "${FRUIT_SCENE_CLOUD_TIMEOUT_S:-2.5}"
+      FRUIT_SCENE_CLOUD_VISION: "${FRUIT_SCENE_CLOUD_VISION:-0}"
+    command:
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8765"
+      - --data-dir
+      - /data
+      - --public-origin
+      - "${PUBLIC_ORIGIN:?Set PUBLIC_ORIGIN to the HTTPS origin of the review site}"
+volumes:
+  review_data:

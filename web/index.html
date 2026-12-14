@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN" data-type="software">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#175943">
+  <title>苹果估重与复称测量台</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/design-tokens.css">
+  <script src="/app.js" defer></script>
+</head>
+<body class="single-workspace">
+  <a class="skip-link" href="#workspace">跳到工作区</a>
+  <header class="mast">
+    <div class="frame mast-inner">
+      <a class="wordmark" href="/order.html"><span class="fruit-logo" aria-hidden="true"></span><span>菜市场估重助手</span></a>
+      <span class="meta-tag" id="serviceState" role="status">连接中</span>
+    </div>
+  </header>
+  <main class="frame" id="workspace" tabindex="-1">
+    <section class="page-heading">
+      <div><h1>单果测量台</h1><p id="modelLine">正在读取模型状态…</p></div>
+    </section>
+    <nav class="tabs" aria-label="工作区">
+      <button data-tab="real" aria-pressed="true">现场测量</button>
+      <button data-tab="practice" aria-pressed="false">合成练习</button>
+      <button data-tab="history" aria-pressed="false">历史记录</button>
+    </nav>
+    <p class="switch-line"><a class="link" href="/">进入水果拍照估重</a></p>
+    <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
+    <section id="setupPanel" class="card">
+      <span class="eyebrow" id="setupKicker">现场记录</span>
+      <h2 id="setupTitle">新建苹果测量</h2>
+      <p id="setupText" class="help">每个编号对应一颗苹果。请准备一段已知长度的参照物和用于复称的电子秤。</p>
+      <form id="setupForm" class="form-stack">
+        <label for="objectId">苹果编号</label>
+        <input id="objectId" required maxlength="64" autocomplete="off" placeholder="例如 A-001">
+        <label for="policy">采集策略</label>
+        <select id="policy">
+          <option value="rule">规则策略</option>
+          <option value="candidate">候选策略</option>
+        </select>
+        <button class="primary" type="submit" id="startBtn">开始现场测量</button>
+      </form>
+      <button id="autoDemo" class="secondary" hidden>一键演示合成流程</button>
+    </section>
+    <section id="taskPanel" class="card" hidden>
+      <div class="title-row"><span class="eyebrow" id="taskKind"></span><span class="badge" id="taskState"></span></div>
+      <h2 id="taskTitle"></h2>
+      <p class="help" id="taskMeta"></p>
+      <p class="status-note" id="taskMessage"></p>
+      <div id="observePanel" hidden>
+        <h3 id="viewHeading">采集俯视图</h3>
+        <p class="help" id="viewHelp"></p>
+        <div id="photoInputs" class="actions">
+          <label class="secondary file-btn" for="cameraInput">打开相机</label>
+          <input class="vis-file" id="cameraInput" type="file" accept="image/*" capture="environment">
+          <label class="secondary file-btn" for="uploadInput">选择照片</label>
+          <input class="vis-file" id="uploadInput" type="file" accept="image/*">
+        </div>
+        <button class="secondary" id="generateBtn" hidden>生成本视角练习图</button>
+        <div id="annotation" hidden>
+          <div class="measure-title"><h3>点选照片上的端点</h3><span class="badge" id="pointCount">0 / 6</span></div>
+          <p class="step-guide" id="pointGuide" aria-live="polite"></p>
+          <div class="canvas-clip" id="canvasClip" tabindex="0" aria-label="测量图，可放大后滚动"><canvas id="markCanvas" aria-label="按指引依次点选六个测量端点"></canvas></div>
+          <div class="tools">
+            <button id="undoBtn" type="button">撤销一点</button>
+            <button id="resetBtn" type="button">清除标点</button>
+            <button id="zoomBtn" type="button">放大 2 倍</button>
+          </div>
+          <label for="refLength">参照线段实际长度（毫米）</label>
+          <input type="number" min="0.01" step="any" inputmode="decimal" id="refLength" placeholder="按实物填写">
+          <p class="help" id="lengthInfo"></p>
+          <button class="primary" id="submitObservation">提交本视角</button>
+        </div>
+        <details class="exceptions">
+          <summary>照片或对象有问题</summary>
+          <div class="actions">
+            <button class="secondary" id="noReference">缺少有效参照</button>
+            <button class="secondary" id="unsupported">不支持此对象或图像</button>
+            <button class="secondary" id="objectChanged">已更换苹果</button>
+          </div>
+        </details>
+        <button class="text-btn danger" id="stopTask">退出并结束本次测量</button>
+      </div>
+      <div id="resultPanel" hidden>
+        <dl id="resultStats" class="stats"></dl>
+        <form class="form-stack" id="verifyForm" hidden>
+          <label for="truthWeight">电子秤实测重量（克）</label>
+          <input type="number" min="0.01" step="any" inputmode="decimal" id="truthWeight" placeholder="读秤后填写" required>
+          <button class="primary" type="submit">保存复称真值</button>
+        </form>
+      </div>
+      <details id="reviewDetails" class="exceptions"><summary>查看采集记录</summary><div id="observations"></div></details>
+      <div class="actions" id="taskActions">
+        <button class="secondary" id="backBtn">返回工作区</button>
+        <button class="secondary" id="refreshTask">刷新这条记录</button>
+      </div>
+    </section>
+    <section id="historyPanel" class="card" hidden>
+      <div class="title-row"><h2>历史记录</h2><button class="secondary small" id="reloadHistory">刷新</button></div>
+      <div class="filters" role="group" aria-label="筛选记录">
+        <button data-filter="all" aria-pressed="true">全部</button>
+        <button data-filter="real" aria-pressed="false">仅现场</button>
+        <button data-filter="practice" aria-pressed="false">仅练习</button>
+      </div>
+      <div id="historyList" class="history-list"></div>
+    </section>
+  </main>
+</body>
+</html>

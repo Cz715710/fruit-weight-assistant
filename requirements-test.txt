@@ -1,0 +1,5 @@
+pytest==9.1.1
+numpy==2.3.4
+pillow==12.3.0
+opencv-contrib-python-headless==4.11.0.86
+zxing-cpp==3.2.0.post1

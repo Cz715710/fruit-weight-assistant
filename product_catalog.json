@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "checked_at": "2026-11-29",
+  "sources": {
+    "logitech-k380": {"publisher":"Logitech","url":"https://www.logitech.com/content/dam/logitech/en/business/pdf/k380-multi-device-blurtooth-keyboard.pdf","section":"Product Dimensions；Part Number / Bar Code / Keyboard Layout / Color"},
+    "logitech-mx-mini-biz": {"publisher":"Logitech","url":"https://www.logitech.com/content/dam/logitech/en/business/pdf/mx-keys-mini-for-business-data-sheet.pdf","section":"Product Dimensions；Packaging Dimensions；Part Number / Bar Code"},
+    "ikea-30282946": {"publisher":"IKEA","url":"https://www.ikea.com/gb/en/p/ikea-365-coaster-cork-30282946/","section":"Weight & measurements；Package details"},
+    "pilot-s20-b5": {"publisher":"PILOT","url":"https://webcatalog.pilot.co.jp/products/DispDetail.do?itemID=t000100001947&volumeName=00004","section":"HPS-2SK-B5；仕様 / サイズ / 全長"}
+  },
+  "access_docs": [
+    {"id":"top-seller","url":"https://developer.alibaba.com/docs/api.htm?apiId=24625","checked_at":"2026-11-29","scope":"taobao.item.seller.get 要求应用签名、卖家授权会话及接口权限；本适配器仅以所授权商品的 SKU 条码关联本地厂家尺寸。"},
+    {"id":"verified-by-gs1","url":"https://www2.gs1.org/services/verified-by-gs1","checked_at":"2026-11-29","scope":"官方标识核验服务。当前程序校验 GTIN 校验位并匹配本地厂家记录，未接入 GS1 在线数据。"},
+    {"id":"gs1-gdm","url":"https://ref.gs1.org/guidelines/gdm-implementation/","checked_at":"2026-11-29","scope":"GS1 Global Data Model Attribute Implementation Guideline 第 2、6 节区分商品层级及物理尺寸；重量字段单独定义。"}
+  ],
+  "products":[
+    {
+      "key":"k380","brand":"Logitech","brand_aliases":["罗技","Logi"],"model":"K380","models":["K380"],"name":"罗技 K380 蓝牙键盘","category":"keyboard","keywords":["键盘","keyboard"],"source_id":"logitech-k380",
+      "variants":[{"sku":"920-007558","gtin":"097855117618","variant":"美国布局，黑色"}],
+      "layers":[{"layer":"product","basis":"原厂 Product Dimensions，完整键盘外壳","dimensions":[["width",279,"mm","机身左右外缘总宽"],["height",124,"mm","机身前后外缘跨度"],["depth",16,"mm","侧面最大厚度"]]}]
+    },
+    {
+      "key":"mx-mini-business","brand":"Logitech","brand_aliases":["罗技","Logi"],"model":"MX Keys Mini for Business","models":["MX Keys Mini for Business","MX Keys Mini 商务版","MX Keys Mini Business"],"name":"罗技 MX Keys Mini 商务键盘","category":"keyboard","keywords":["键盘","keyboard"],"source_id":"logitech-mx-mini-biz",
+      "variants":[{"sku":"920-010594","gtin":"097855172211","variant":"美式 QWERTY，石墨色"},{"sku":"920-010595","gtin":"097855172228","variant":"美式 QWERTY，浅灰色"}],
+      "layers":[
+        {"layer":"product","basis":"原厂 Product Dimensions；沿用该规格书 H/W/D 原顺序所指的实物边。","dimensions":[["width",295.99,"mm","机身左右外缘总宽"],["depth",131.95,"mm","机身前后外缘跨度"],["height",20.97,"mm","侧面最大厚度"]]},
+        {"layer":"packaging","basis":"原厂 Packaging Dimensions，原厂零售包装；同页将 master shipper 另列。","dimensions":[["length",31.5,"cm","原厂零售盒长边"],["width",14,"cm","原厂零售盒宽边"],["height",3.8,"cm","原厂零售盒高度"]]}
+      ]
+    },
+    {
+      "key":"ikea-cork","brand":"IKEA","brand_aliases":["宜家"],"model":"IKEA 365+ 10 cm","models":["IKEA 365+ 10 cm","IKEA 365+ 10cm"],"name":"宜家 IKEA 365+ 软木杯垫 10 cm","category":"coaster","keywords":["杯垫","coaster"],"source_id":"ikea-30282946",
+      "variants":[{"sku":"302.829.46","gtin":"","variant":"10 cm，软木，2 件装"}],
+      "layers":[
+        {"layer":"product","basis":"厂家产品页 Weight & measurements，单片杯垫。","dimensions":[["diameter",10,"cm","单片杯垫顶面外径"]]},
+        {"layer":"packaging","basis":"厂家产品页 Package details，两件原包装。","dimensions":[["diameter",10,"cm","两件包装外径"],["length",4,"cm","两件包装沿轴向总长"]]}
+      ]
+    },
+    {
+      "key":"pilot-s20","brand":"PILOT","brand_aliases":["百乐","パイロット"],"model":"S20","models":["S20"],"name":"百乐 S20 自动铅笔","category":"pencil","keywords":["铅笔","自动笔","pencil","细长物","笔状"],"source_id":"pilot-s20-b5",
+      "variants":[{"sku":"HPS-2SK-B5","gtin":"","variant":"黑色，0.5 mm 笔芯"}],
+      "layers":[{"layer":"product","basis":"厂家产品页 仕様 中的全长。需核对实物型号、两端完整及笔尖状态，排除伸出的细笔芯。","dimensions":[["length",145.6,"mm","原厂标称笔身全长"]]}]
+    }
+  ]
+}

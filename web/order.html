@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="zh-CN" data-type="software" data-radius="round" data-buttons="solid">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="theme-color" content="#fafbf4" />
+    <meta name="page-type" content="software" />
+    <meta name="site-kind" content="software" />
+    <title>水果拍照估重 · 菜市场估重助手</title>
+    <meta
+      name="description"
+      content="把水果和一件知道尺寸的物品一起拍下，核对标线后查看整单和每颗水果的估计重量。"
+    />
+    <meta property="og:title" content="菜市场估重助手" />
+    <meta property="og:description" content="拍照识别水果，核对参照，查看整单估重。" />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="/media/citrus.webp" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/media/mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/design-tokens.css" />
+    <link rel="stylesheet" href="/ui/base.css" />
+    <link rel="stylesheet" href="/order-workspace.css" />
+    <link rel="stylesheet" href="/ui/home.css" />
+    <link rel="stylesheet" href="/ui/scale.css" />
+    <link rel="stylesheet" href="/ui/mobile.css" />
+    <link rel="stylesheet" href="/ui/mobile-camera.css" />
+    <script type="module" src="/order.js"></script>
+  </head>
+  <body data-screen="start">
+    <header class="nav">
+      <a class="skip-link" href="#workspace">跳到估重区</a>
+      <div class="wrap bar">
+        <a class="brand" href="/" id="brand"
+          ><img src="/media/mark.svg" width="40" height="40" alt="" />菜市场估重助手</a
+        >
+        <nav aria-label="主要功能">
+          <button id="navSetup" aria-label="新建估重" hidden>
+            <i data-icon="plus"></i><span>新建估重</span>
+          </button>
+          <button id="navHistory" aria-label="估重记录">
+            <i data-icon="history"></i><span>估重记录</span>
+          </button>
+          <button id="guide" aria-label="拍摄指南"><i data-icon="book"></i><span>拍摄指南</span></button>
+          <button id="settings" class="icon-btn" title="估重设置" aria-label="估重设置">
+            <i data-icon="settings"></i>
+          </button>
+        </nav>
+      </div>
+    </header>
+    <main id="workspace" tabindex="-1">
+      <section class="hero" aria-label="水果拍照估重" data-enter>
+        <div class="wrap flow">
+          <ol id="workSteps" aria-label="估重进度">
+            <li aria-current="step"><b>1</b><span id="firstStep">拍照识别</span></li>
+            <li><b>2</b>确认参照</li>
+            <li><b>3</b>查看估重</li>
+          </ol>
+          <div id="notice" role="status" hidden><span></span><button id="retry" hidden>重试</button></div>
+          <section id="start" aria-labelledby="title">
+            <div class="intro">
+              <ul class="fruit-list" aria-label="支持的水果">
+                <li>
+                  <svg viewBox="0 0 32 32" aria-hidden="true">
+                    <path fill="#dc4c3f" d="M16 9c6-4 13-1 13 7 0 7-5 14-9 14-2 0-3-1-4-1s-2 1-4 1C8 30 3 23 3 16c0-8 7-11 13-7Z"/>
+                    <path d="M8 16q0-4 4-5" stroke="#ffe1b3" stroke-width="2.3" stroke-linecap="round" fill="none"/>
+                    <path d="M16 10q0-6-3-8" stroke="#61442b" stroke-width="2" stroke-linecap="round"/>
+                    <path fill="#33763c" d="M17 7q1-7 10-6-2 7-10 6Z"/>
+                  </svg>苹果
+                </li>
+                <li>
+                  <svg viewBox="0 0 32 32" aria-hidden="true">
+                    <path fill="#ff9015" d="M2 18C2 11 7 6 16 6s14 5 14 12-6 12-14 12S2 25 2 18Z"/>
+                    <path fill="#47803b" d="M15 8Q5 10 4 1q10 0 11 7Z"/>
+                    <path d="M16 8q0-3 4-6" fill="none" stroke="#3b662e" stroke-width="2.3" stroke-linecap="round"/>
+                    <path d="M7 16q1-4 4-4" stroke="#ffe69c" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                    <path fill="#dc5c0b" d="M21 24h2v2h-2zm3-4h2v2h-2zm-5 0h2v2h-2z"/>
+                  </svg>柑橘
+                </li>
+                <li>
+                  <svg viewBox="0 0 32 32" aria-hidden="true">
+                    <path fill="#e94c46" d="M4 14C4 7 10 6 16 6s12 1 12 8c0 6-8 17-12 17S4 20 4 14Z"/>
+                    <path fill="#397938" d="m15 6 2-6 2 5 8-2-5 5 4 4-8-2-3 4-2-5-7 2 4-4-4-5Z"/>
+                    <path stroke="#fff1bb" stroke-width="1.8" stroke-linecap="round" d="M9 14v1m12-1v1m-6 2v1m-4 1v1m9-1v1m-4 3v1"/>
+                  </svg>草莓
+                </li>
+              </ul>
+              <h1 id="title">水果有多重？<br /><span>拍照估一估<svg
+                viewBox="0 0 220 20" preserveAspectRatio="none" aria-hidden="true"
+              ><path fill="currentColor" d="M2 15C50 1 146-5 211 7q15 5 3 7C140 8 78 8 5 19Q-2 19 2 15Z"/></svg></span></h1>
+              <p class="lead">在水果旁放一枚硬币或一张标准卡片，<br />从正上方拍全，就能估算单颗和总重量。</p>
+              <div class="btn-row">
+                <button class="primary" id="takePhoto"><i data-icon="camera"></i>拍照估重</button>
+                <button class="secondary" id="choosePhoto"><i data-icon="image"></i><span class="desktop-label">上传照片</span><span class="phone-label">从相册选</span></button>
+              </div>
+              <p class="drop-tip">也可拖入照片，或按 <kbd id="modifier">Ctrl</kbd> + <kbd>V</kbd> 粘贴</p>
+              <p id="cloudNote" class="fine" hidden>
+                <i data-icon="shield"></i>DeepSeek 会查看实拍缩略图和参照物局部。
+              </p>
+              <button id="openPractice" class="trial">
+                <span class="play-sample"><i data-icon="play"></i></span>
+                <span>用这 5 颗橘子试一试</span><i data-icon="arrow"></i>
+              </button>
+            </div>
+            <div class="example" data-enter-media>
+              <img
+                id="examplePhoto"
+                src="/media/citrus.webp"
+                alt="五颗橘子和一张标准尺寸的空白卡片摆在同一张桌上"
+                width="1254"
+                height="1254"
+                fetchpriority="high"
+              />
+              <div class="photo-tag"><i data-icon="focus"></i>拍摄示例</div>
+              <button
+                id="toggleMarks"
+                class="icon-btn"
+                aria-label="示例标注"
+                title="切换示例标注"
+                aria-pressed="true"
+              >
+                <i data-icon="eye"></i>
+              </button>
+              <div id="marks" aria-hidden="true">
+                <svg class="fruit-dots" viewBox="0 0 1254 1254" fill="#fff">
+                  <path d="M215 607h124l76-76" stroke="white" stroke-width="4" fill="none"/>
+                  <circle cx="388" cy="297" r="12"/>
+                  <circle cx="841" cy="254" r="12"/>
+                  <circle cx="415" cy="531" r="12"/>
+                  <circle cx="989" cy="583" r="12"/>
+                  <circle cx="334" cy="950" r="12"/>
+                </svg>
+                <span class="example-count">橘子 <b>× 5</b></span>
+                <div class="ruler"><strong>85.6 <span>mm</span></strong></div>
+              </div>
+            </div>
+          </section>
+          <section id="measure" class="sheet" hidden aria-label="照片估重">
+            <div id="photoHost" class="viewer">
+              <div class="scale">
+                <div class="tray">
+                  <canvas
+                    id="markCanvas"
+                    tabindex="0"
+                    aria-label="水果照片。可点选水果或参照轮廓，拖动标线或用方向键移动，按住 Shift 或 Alt 可调整单个端点。"
+                  ></canvas>
+                  <div class="line-hit-area" aria-hidden="true"><span id="lineGrip" hidden></span></div>
+                  <div id="scanner" hidden></div>
+                </div>
+                <div class="scale-base" aria-hidden="true">
+                  <svg class="scale-shell" viewBox="0 0 420 92" fill="none" preserveAspectRatio="none">
+                    <g stroke="#437260" stroke-width="2.2" stroke-linejoin="round">
+                      <path d="M42 70v13q0 6 7 6h35q7 0 7-6V70m238 0v13q0 6 7 6h35q7 0 7-6V70" fill="#8eb7a1"/>
+                      <path d="M29 6h362l25 45q3 5 3 14c0 10-8 15-19 15H20C8 80 1 74 1 64q0-8 3-13Z" fill="#b6d8c5"/>
+                      <path d="M32 2h356q5 0 8 6l21 45c4 10-4 17-16 17H19C6 70-1 63 3 53L24 8q3-6 8-6Z" fill="#e7f5e9"/>
+                    </g>
+                    <path d="M32 3h356q5 0 7 5l5 11H20l5-11q2-5 7-5Z" fill="#407661" opacity=".14"/>
+                    <path d="M25 25 11 54q-4 10 10 10h377" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+                    <path d="M64 34c0 12 10 14 17 13 0-8-6-14-17-13ZM82 41c0-10 6-14 17-14 0 9-5 15-17 14Z" fill="#579073"/>
+                    <path d="M82 41v10" stroke="#579073" stroke-width="3.5" stroke-linecap="round"/>
+                    <path d="M321 48v-8m9 8V36m9 12V30m9 18V36m9 12v-8" stroke="#7aa189" stroke-width="3" stroke-linecap="round"/>
+                  </svg>
+                  <span class="scale-lcd"><b id="scaleReading">–––</b>g</span>
+                </div>
+              </div>
+              <span class="photo-tag" id="photoTag" aria-live="polite"></span>
+              <button
+                class="icon-btn"
+                id="viewOriginal"
+                aria-label="查看原图"
+                aria-pressed="false"
+                title="切换原图"
+              >
+                <i data-icon="eye"></i>
+              </button>
+            </div>
+            <div class="controls">
+              <div id="working" role="status" hidden>
+                <div class="pulse"><i data-icon="focus"></i></div>
+                <h1></h1>
+                <p></p>
+              </div>
+              <div id="pickFruit" hidden>
+                <h1>选择要估重的水果</h1>
+                <p id="fruitHint"></p>
+                <div id="fruitTypes" role="group" aria-label="选择水果种类" hidden></div>
+                <div class="fruit-toolbar">
+                  <strong id="chosenFruit" aria-live="polite"></strong>
+                  <button type="button" id="selectAllFruit">全选</button>
+                  <button type="button" id="clearFruit">清空</button>
+                </div>
+                <div id="fruitNumbers" role="group" aria-label="按照片上的编号选择水果"></div>
+                <p id="omittedFruit"></p>
+                <button type="button" class="primary full" id="confirmFruit" disabled>确认选择 · 0 颗</button>
+              </div>
+              <div id="reference" hidden>
+                <div class="reference-heading">
+                  <h1>确认参照</h1>
+                  <div class="measurement" id="measurement">
+                    <i data-icon="ruler"></i><strong id="referenceLabel"></strong><b id="referenceSize"></b>
+                  </div>
+                </div>
+                <div id="sceneChoices" role="group" aria-label="切换照片中的参照物" hidden></div>
+                <a id="spec" hidden target="_blank" rel="noopener noreferrer"></a>
+                <div id="assistant" hidden>
+                  <div class="voice-heading">
+                    <h2><i data-icon="chat"></i>DeepSeek</h2>
+                    <button type="button" class="icon-btn voice-btn" id="speakReply"
+                      aria-label="播报当前回复" title="播报当前回复" aria-pressed="false">
+                      <i data-icon="speaker"></i>
+                    </button>
+                  </div>
+                  <details id="turns" hidden>
+                    <summary>对话记录</summary>
+                    <ol tabindex="0" aria-label="之前的对话"></ol>
+                  </details>
+                  <p id="reply" aria-live="polite"></p>
+                  <div id="quickReplies" role="group" aria-labelledby="reply" hidden></div>
+                  <div id="edgeChoices" role="group" aria-labelledby="reply" hidden>
+                    <button type="button" id="confirmEdge" hidden><i data-icon="check"></i>是这条边</button>
+                  </div>
+                  <div id="standardChoices" role="group" aria-label="选择规格" hidden></div>
+                  <div id="planeReview" hidden>
+                    <div class="plane-values">
+                      <div>参照原长<strong id="planeOriginal"></strong></div>
+                      <i data-icon="arrow"></i>
+                      <div>换算后长度<strong id="planeEquivalent"></strong></div>
+                    </div>
+                    <p id="planeBasis"></p>
+                  </div>
+                  <form id="chatForm">
+                    <label for="referenceChatInput" class="sr-only">回复 DeepSeek，补充参照、型号或尺寸</label>
+                    <button type="button" class="icon-btn voice-btn" id="dictate"
+                      aria-label="语音输入" title="语音输入" aria-pressed="false" aria-controls="referenceChatInput">
+                      <i data-icon="mic"></i>
+                    </button>
+                    <textarea
+                      id="referenceChatInput"
+                      rows="1"
+                      enterkeyhint="send"
+                      placeholder="描述其他参照物，或补充尺寸"
+                      maxlength="240"
+                      autocomplete="off"
+                      required
+                    ></textarea>
+                    <button title="发送" aria-label="发送" id="referenceChatSend" class="icon-btn primary">
+                      <i data-icon="send"></i>
+                    </button>
+                  </form>
+                  <p id="voiceStatus" role="status" class="voice-status"></p>
+                  <div id="referenceTools" hidden>
+                    <button id="drawReference"><i data-icon="draw"></i><span>在图上标线</span></button>
+                    <button id="findAnother"><i data-icon="refresh"></i>换个参照</button>
+                  </div>
+                </div>
+                <p id="info" role="status"></p>
+                <p class="review-note" id="scaleHint" hidden></p>
+                <button class="secondary full" id="confirmPlane" hidden>确认换算值</button>
+                <button class="primary full" id="confirmScale" hidden>确认尺寸并估重</button>
+                <button class="text" id="undoLine" hidden>还原标线</button>
+              </div>
+              <div id="retake" hidden>
+                <h1></h1>
+                <p></p>
+                <button class="primary full" id="retryPhoto">重新识别</button>
+                <button class="primary full" id="continueEstimate" hidden>继续估重</button>
+              </div>
+              <div class="actions" id="morePhoto" hidden>
+                <button id="replace"><i data-icon="image"></i>换张照片</button>
+                <button id="restartCamera"><i data-icon="camera"></i>重拍</button>
+                <button id="keepFirst" hidden>保存首图结果</button>
+              </div>
+              <details id="surfaces" hidden>
+                <summary>查看照片表面</summary>
+                <div class="actions"></div>
+                <div class="surface"></div>
+              </details>
+              <div id="report" hidden>
+                <div class="record-meta">
+                  <span id="reportDate"></span>
+                  <span class="state-badge" role="status"><span id="saved" hidden><i data-icon="check"></i></span><span id="reportState"></span></span>
+                </div>
+                <div class="voice-heading">
+                  <h1 id="resultTitle">整单估重</h1>
+                  <button type="button" class="icon-btn voice-btn" id="speakResult"
+                    aria-label="播报估重结果" title="播报估重结果" aria-pressed="false">
+                    <i data-icon="speaker"></i>
+                  </button>
+                </div>
+                <p class="total"><strong id="total"></strong> 克</p>
+                <p id="summary"></p>
+                <p class="review-note" id="resultNote" hidden></p>
+                <p class="fine" id="price"></p>
+                <div id="weighed" hidden><span>实称净重 <strong id="truth"></strong> 克</span><span id="delta"></span></div>
+                <p id="resultVoiceStatus" role="status" class="voice-status"></p>
+                <div id="angles" class="actions" hidden>
+                  <button id="side"><i data-icon="camera"></i>补拍侧面</button>
+                  <button id="oblique"><i data-icon="camera"></i>补拍斜角</button>
+                </div>
+                <div class="btn-row">
+                  <button class="primary" id="closeOrder"><i data-icon="save"></i>保存估重</button>
+                  <button class="primary" id="verifyWeight" hidden>录入实称</button>
+                  <button class="secondary" id="nextOrder"><i data-icon="refresh"></i>再测一次</button>
+                </div>
+              </div>
+            </div>
+          </section>
+          <section id="details" class="sheet" hidden>
+            <h2>逐果明细</h2>
+            <div id="fruits"></div>
+            <details id="views">
+              <summary>查看参照标注</summary>
+              <div class="photos"></div>
+            </details>
+          </section>
+          <section id="alignment" class="sheet" hidden>
+            <h1>核对两张照片里的水果</h1>
+            <div id="alignPhotos" class="photos"></div>
+            <form id="alignmentForm">
+              <div id="pairs"></div>
+              <div class="btn-row">
+                <button class="primary">确认对应</button
+                ><button class="secondary" type="button" id="skip">保留原估重</button>
+              </div>
+            </form>
+          </section>
+          <section id="history" class="sheet" hidden>
+            <div class="row">
+              <h1>估重记录</h1>
+              <button id="refresh" class="icon-btn" aria-label="刷新记录">
+                <i data-icon="refresh"></i>
+              </button>
+            </div>
+            <div class="record-tools">
+              <div class="filters" role="group" aria-label="记录类型">
+                <button data-filter="all" aria-pressed="true">全部</button>
+                <button data-filter="real">实拍</button><button data-filter="practice">练习</button>
+              </div>
+              <div class="search-tools">
+                <div class="search-field">
+                  <i data-icon="search"></i>
+                  <input type="search" id="searchHistory" aria-label="搜索水果或记录名" placeholder="水果或记录名" autocomplete="off" />
+                </div>
+                <select id="statusFilter" aria-label="筛选记录状态">
+                  <option value="all">全部状态</option>
+                  <option value="pending">待处理</option>
+                  <option value="saved">已保存</option>
+                  <option value="verified">已实称</option>
+                </select>
+              </div>
+            </div>
+            <div class="record-meta"><span id="recordCount" role="status"></span><button id="clearFilters" class="text" hidden>重置筛选</button></div>
+            <button id="compareApple" class="secondary full" hidden>同一颗苹果多次估重</button>
+            <div id="repeatNote" hidden>
+              <p>只选同一颗苹果的不同照片。选满 3 张后取中位数，重复照片只算一次。</p>
+              <p id="repeatTotal" role="status"></p>
+            </div>
+            <div id="historyList"></div>
+          </section>
+          <div id="orderExtras" class="actions" hidden>
+            <button id="reloadOrder">刷新记录</button><button id="stop">结束本次估重</button>
+          </div>
+          <div class="drop-mask" hidden><i data-icon="image"></i>松开即可识别</div>
+          <input type="file" id="quickCamera" accept="image/*" capture="environment" hidden />
+          <input type="file" id="quickUpload" accept="image/*" hidden />
+        </div>
+      </section>
+    </main>
+    <dialog id="options" aria-labelledby="optionsTitle">
+      <form id="optionsForm">
+        <div class="row">
+          <h2 id="optionsTitle">估重设置</h2>
+          <button aria-label="取消" type="button" data-dismiss class="icon-btn">
+            <i data-icon="x"></i>
+          </button>
+        </div>
+        <label
+          >水果种类<select name="species" id="orderSpecies">
+            <option value="auto">自动识别</option>
+            <option value="orange">柑橘</option>
+            <option value="apple">苹果</option>
+            <option value="strawberry">草莓</option>
+          </select></label
+        >
+        <label>已确认品种<select name="density" id="densityReference"></select></label>
+        <label
+          >单价（元 / 千克）<input
+            name="price"
+            type="number"
+            min="0.01"
+            max="1000000"
+            step="any"
+            placeholder="选填，用于估算金额"
+            inputmode="decimal"
+        /></label>
+        <label
+          >记录名称<input name="name" maxlength="96" autocomplete="off" placeholder="留空自动命名"
+        /></label>
+        <label class="switch"><input type="checkbox" name="expanded" />识别更多种类，仅查看轮廓</label>
+        <label class="switch" id="sceneOption" hidden
+          ><input type="checkbox" name="scene" />允许 DeepSeek 查看水果局部</label
+        >
+        <label class="switch" id="cloudOption"
+          ><input type="checkbox" name="consent" id="referenceCloudConsent" />允许 DeepSeek
+          查看缩略图和局部图，查询参照物规格</label
+        >
+        <button class="primary full">完成</button>
+      </form>
+    </dialog>
+    <dialog id="verification" aria-labelledby="verifyTitle">
+      <form id="verifyForm">
+        <div class="row">
+          <h2 id="verifyTitle">录入实称</h2>
+          <button aria-label="取消" type="button" data-dismiss class="icon-btn"><i data-icon="x"></i></button>
+        </div>
+        <p id="verifySubject"></p>
+        <label>电子秤读数（克）
+          <input id="grossWeight" type="number" min="0.01" max="100000" step="0.01" inputmode="decimal" placeholder="输入秤上显示的重量" required autofocus />
+        </label>
+        <label>容器重量（克）
+          <input id="tareWeight" type="number" min="0" max="100000" step="0.01" inputmode="decimal" placeholder="已去皮或直接称，留空即可" />
+        </label>
+        <label id="reasonField" hidden>更正原因
+          <input id="verifyReason" minlength="2" maxlength="200" autocomplete="off" />
+        </label>
+        <p id="netPreview" role="status"></p>
+        <button id="saveVerification" class="primary full">确认净重并保存</button>
+      </form>
+    </dialog>
+    <dialog id="help" aria-labelledby="helpTitle">
+      <div class="row">
+        <h2 id="helpTitle">拍摄指南</h2>
+        <button data-dismiss class="icon-btn" aria-label="关闭"><i data-icon="x"></i></button>
+      </div>
+      <ol class="guide-list">
+        <li>
+          <strong>把水果单层摆开</strong>
+          <p>苹果、柑橘和草莓之间留出空隙。草莓请横放，让果尖和果蒂都入镜。拍到多颗时，可以点选同一种水果一起估重。</p>
+        </li>
+        <li>
+          <strong>放一件知道尺寸的物品</strong>
+          <p>可用标准大小的空白卡片，长边 85.6 毫米。和水果放在同一平面，避开姓名、卡号等个人信息。</p>
+        </li>
+        <li>
+          <strong>垂直俯拍，留出四周</strong>
+          <p>拍全每颗水果和参照物。核对时可以拖动标线，也可以告诉 DeepSeek 该用哪件物品。</p>
+        </li>
+      </ol>
+      <button data-dismiss class="primary full">知道了</button>
+    </dialog>
+    <dialog id="linePicker" aria-labelledby="linePickerTitle">
+      <div class="row">
+        <h2 id="linePickerTitle">标出参照边</h2>
+        <button class="text" id="resetZoom" type="button" hidden>还原视图</button>
+        <button data-dismiss class="icon-btn" aria-label="取消标线"><i data-icon="x"></i></button>
+      </div>
+      <div class="picker-stage">
+        <canvas id="pickCanvas" tabindex="0" aria-label="点选两端或拖出标线。键盘方向键移动，回车选点，退格撤销。"></canvas>
+      </div>
+      <div class="row">
+        <p id="pickHint" role="status"></p>
+        <button class="text" id="clearPick">重画</button>
+      </div>
+      <div id="pickCoinPanel" hidden>
+        <p id="coinPrompt">硬币与水果同平面，标线已对准直径？选面额直接估重。</p>
+        <div id="pickCoins" role="group" aria-labelledby="coinPrompt"></div>
+      </div>
+      <button class="primary full" id="checkPick" disabled>让 DeepSeek 核对</button>
+    </dialog>
+    <dialog id="camera" aria-label="相机">
+      <div class="row">
+        <h2>拍下水果和参照物</h2>
+        <button data-dismiss class="icon-btn" aria-label="关闭相机"><i data-icon="x"></i></button>
+      </div>
+      <video autoplay playsinline muted></video>
+      <p id="cameraHint" role="status"></p>
+      <div class="camera-controls">
+        <button type="button" id="cameraAlbum" class="secondary">相册</button>
+        <button type="button" class="primary full" id="snap">拍摄</button>
+        <button type="button" id="cameraNative" class="secondary">系统相机</button>
+      </div>
+    </dialog>
+    <dialog id="extra" aria-labelledby="extraTitle">
+      <div class="row">
+        <h2 id="extraTitle"></h2>
+        <button data-dismiss class="icon-btn" aria-label="关闭"><i data-icon="x"></i></button>
+      </div>
+      <p>保持水果和参照物的位置不变，拍全每颗水果。</p>
+      <div class="btn-row">
+        <button class="primary" id="extraCamera">拍照</button
+        ><button class="secondary" id="extraUpload">上传照片</button>
+      </div>
+    </dialog>
+  </body>
+</html>

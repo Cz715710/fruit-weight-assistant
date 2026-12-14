@@ -1,0 +1,249 @@
+/* The tray fits the uncropped canvas. Its border and the controls stay outside the hit area. */
+#photoHost {
+  --ratio: 1.78;
+  container-type: size;
+  background:
+    radial-gradient(circle at 1px 1px, #406f5220 1px, transparent 1.2px) center / 19px 19px,
+    linear-gradient(145deg, #eff6e9, #f7f8ed 55%, #fff2df);
+  border: 1px solid #3d6a4814;
+  aspect-ratio: 1.1;
+  min-width: 0;
+}
+#photoHost .photo-tag {
+  max-width: calc(100% - 88px);
+  top: clamp(9px, 2.7cqw, 17px);
+  left: clamp(10px, 2.7cqw, 17px);
+  line-height: 1.35;
+  overflow: hidden;
+  white-space: nowrap;
+  color: #245840;
+  box-shadow: 0 2px 8px #1937170a;
+}
+#photoHost .photo-tag::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f7a038;
+}
+#viewOriginal {
+  top: clamp(5px, 2cqw, 14px);
+  right: clamp(6px, 2.4cqw, 14px);
+  width: 44px;
+  height: 44px;
+  color: var(--green);
+}
+.scale {
+  --rim: clamp(6px, 1.45cqw, 10px);
+  --top: clamp(51px, 12cqw, 72px);
+  --foot: clamp(48px, 15cqw, 88px);
+  --edge: clamp(12px, 3.8cqw, 26px);
+  --available: calc(100cqh - var(--top) - var(--foot) - var(--edge) - 2 * var(--rim));
+  width: min(95cqw, calc(var(--available) * var(--ratio) + 2 * var(--rim)));
+  margin-top: calc(var(--top) - var(--edge));
+  display: grid;
+  justify-items: center;
+  grid-template-columns: minmax(0, 1fr);
+}
+.tray {
+  width: 100%;
+  position: relative;
+  z-index: 1;
+  padding: var(--rim);
+  background: #fbfff9;
+  border-radius: clamp(12px, 3.3cqw, 22px);
+  box-shadow:
+    0 0 0 1.6px #46715d,
+    0 5px 0 #b3d3be, 0 5px 0 1.6px #46715d,
+    0 13px 19px -10px #153c2842;
+}
+#photoHost #markCanvas {
+  width: 100%;
+  height: auto;
+  border-radius: calc(clamp(12px, 3.3cqw, 22px) - var(--rim));
+}
+.tray:has(canvas[hidden])::before {
+  content: '';
+  display: block;
+  aspect-ratio: var(--ratio);
+  background: #e6efdf;
+  border-radius: 10px;
+}
+.tray #scanner {
+  inset: var(--rim);
+}
+.scale-base {
+  position: relative;
+  container-type: inline-size;
+  width: clamp(min(215px, 83cqw), 81%, 440px);
+  height: var(--foot);
+  margin-top: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 4px #18473419);
+}
+.scale-shell {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.scale-lcd {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .38em;
+  position: absolute;
+  top: 21%;
+  height: 45%;
+  width: 44%;
+  padding-inline: 2px;
+  background: #cbded0;
+  border: 1.5px solid #437260;
+  box-shadow: inset 0 2px 2px #2044312e;
+  border-radius: clamp(5px, 1.3cqw, 9px);
+  color: #335947;
+  font: 600 clamp(10px, 3.3cqw, 15px)/1 system-ui, sans-serif;
+  white-space: nowrap;
+}
+.scale-lcd b {
+  font: 600 clamp(14px, 5.5cqw, 24px)/1.1 ui-monospace, Consolas, monospace;
+  letter-spacing: -.02em;
+}
+.portrait .scale {
+  --foot: clamp(48px, 10cqw, 62px);
+  --top: clamp(51px, 9.5cqw, 56px);
+  --edge: 15px;
+}
+[data-screen='report'] .scale-lcd {
+  color: #143a29;
+  background: #daefbf;
+  font-variant-numeric: tabular-nums;
+}
+#report #summary {
+  text-wrap: balance;
+  line-height: 1.65;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-screen='report'] .scale-lcd {
+    animation: reading-ready .55s ease-out both;
+  }
+  [data-screen='report'] .scale-lcd b {
+    animation: show-reading .34s ease-out both;
+  }
+  #measure .controls :is(.primary, .secondary):not(.icon-btn) {
+    transition: transform .15s, background-color .18s;
+  }
+  #measure .controls :is(.primary, .secondary):not(.icon-btn):enabled:active {
+    transform: scale(.982);
+  }
+}
+@keyframes reading-ready {
+  0% { background-color: #cbddcc; }
+  45% { background-color: #eeffbb; }
+  100% { background-color: #daefbf; }
+}
+@keyframes show-reading {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+[data-screen='report'] #photoHost .photo-tag::before {
+  background: #48a46c;
+}
+#measure, #details {
+  border-color: #23431d0e;
+  box-shadow: 0 17px 50px -27px #26442335;
+}
+#measure .controls :is(.primary,.secondary):not(.icon-btn) {
+  border-radius: 17px;
+}
+#measure .controls .secondary {
+  background-color: #fafcf8;
+  box-shadow: inset 0 0 0 1.25px #669379aa;
+}
+#report h1 {
+  font-size: clamp(1.25rem, 1.6vw, 1.5rem);
+  color: var(--ink);
+}
+#report .total {
+  gap: 12px;
+  color: var(--green);
+}
+#report #total {
+  font-weight: 670;
+  letter-spacing: -.045em;
+  line-height: 1.15;
+}
+#angles {
+  gap: 10px;
+  margin-top: 16px;
+}
+#angles button {
+  gap: 6px;
+  padding-inline: 13px;
+  background: #f1f6ee;
+  border-radius: 12px;
+}
+#angles button:hover,
+#measure .controls .secondary:hover {
+  background: #e6f1e4;
+}
+#fruits details {
+  background: #f5f8f1;
+  border: 1px solid #e7eee1;
+  padding: 7px 16px;
+}
+#fruits summary > span {
+  font-weight: 640;
+}
+#fruits summary strong {
+  margin-left: auto;
+}
+#fruits details[open] {
+  padding-bottom: 18px;
+}
+#details h2 {
+  margin-bottom: 14px;
+}
+@media (min-width: 981px) {
+  #workSteps {
+    min-height: clamp(72px, 9.3svh, 102px);
+  }
+  #details {
+    padding: 23px 32px;
+    margin-top: 18px;
+  }
+  #measure .controls {
+    padding-inline: clamp(28px, 3.9vw, 56px);
+  }
+  #measure #summary {
+    font-size: 1.05rem;
+  }
+}
+@media (max-width: 760px), (max-width: 980px) and (orientation: portrait) {
+  #measure #photoHost {
+    width: 100%;
+    max-height: 54svh;
+    min-height: 264px;
+    aspect-ratio: 1.08;
+  }
+  #measure #photoHost.portrait {
+    max-height: 57svh;
+    aspect-ratio: .84;
+  }
+  #measure .controls :is(.primary,.secondary):not(.icon-btn) {
+    padding-inline: 7px;
+    gap: 6px;
+  }
+  #angles button {
+    padding-inline: 10px;
+  }
+}
+@media (max-height: 490px) and (min-width: 761px) {
+  #measure #photoHost {
+    min-height: 278px;
+  }
+}

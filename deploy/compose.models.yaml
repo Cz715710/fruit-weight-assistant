@@ -1,0 +1,14 @@
+services:
+  app:
+    environment:
+      FRUIT_MASS_MODELS_ROOT: /srv/fruit/work
+      FRUIT_MOGE_CHECKPOINT: /srv/fruit/work/moge2_probe/model.pt
+      FRUIT_MOGE_SOURCE_DIR: /srv/fruit/work/moge2_probe/MoGe-74fbce054ebed49800de42d0ad0e83495065719a
+      FRUIT_MOGE_UTILS_DIR: /srv/fruit/work/moge2_probe/utils3d-moge-62f09d58509485564e24d5d9f6aac9ee9ebc0c37
+    volumes:
+      - type: bind
+        source: "${FRUIT_EXTRA_MODELS_DIR:?Set FRUIT_EXTRA_MODELS_DIR to the absolute path of the vetted model bundle}"
+        target: /srv/fruit/work
+        read_only: true
+        bind:
+          create_host_path: false

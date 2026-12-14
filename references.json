@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "catalog_version": "registered-refs-2026-11-28",
+  "note": "普通参照物登记目录。calibrated=false 表示只登记了制造名义尺寸，未用卡尺或量具复核；自动识别必须由外部视觉适配器同时返回 reference_id、候选匹配置信度与像素长度。",
+  "auto_template_schema": {
+    "path": "相对项目根的真实模板图路径；不得使用伪造或占位图",
+    "quad": "按左上、右上、右下、左下顺序的四个像素角点，必须覆盖模板图中的参照物本体",
+    "full_frame": "仅当整张模板图就是参照物本体时显式设为 true",
+    "length_axis": "可选 horizontal、vertical 或 diameter；用于声明 length_mm 对应的模板方向",
+    "acceptance": "适配器必须通过 ORB、汉明 KNN、RANSAC 单应、凸四角和长短边尺度一致性；未通过时正常拒判"
+  },
+  "registrations": [
+    {
+      "id": "iso-id1-card-long",
+      "label": "ISO/IEC 7810 ID-1 卡片长边（银行卡、身份证外形）",
+      "kind": "rectangle-long-edge",
+      "length_mm": 85.6,
+      "width_mm": 53.98,
+      "source": "manufacturer-nominal",
+      "calibrated": false,
+      "uncertainty_mm": null,
+      "registration_date": "2026-11-28",
+      "auto_template": null,
+      "auto_template_state": "template-not-registered",
+      "notes": "需要外部模板或检测模型；仅登记外形尺寸，不能由目录单独声称自动识别成功。"
+    },
+    {
+      "id": "iso-id1-card-short",
+      "label": "ISO/IEC 7810 ID-1 卡片短边",
+      "kind": "rectangle-short-edge",
+      "length_mm": 53.98,
+      "width_mm": 85.6,
+      "source": "manufacturer-nominal",
+      "calibrated": false,
+      "uncertainty_mm": null,
+      "registration_date": "2026-11-28",
+      "auto_template": null,
+      "auto_template_state": "template-not-registered",
+      "notes": "需要外部模板或检测模型；仅登记外形尺寸，不能由目录单独声称自动识别成功。"
+    },
+    {
+      "id": "iso-a4-long",
+      "label": "A4 纸长边",
+      "kind": "paper-long-edge",
+      "length_mm": 297.0,
+      "width_mm": 210.0,
+      "source": "manufacturer-nominal",
+      "calibrated": false,
+      "uncertainty_mm": null,
+      "registration_date": "2026-11-28",
+      "auto_template": null,
+      "auto_template_state": "template-not-registered",
+      "notes": "纸张裁切误差未复核；不适宜作为毫米级唯一尺度来源。"
+    },
+    {
+      "id": "cn-1yuan-coin-diameter",
+      "label": "1 元硬币直径",
+      "kind": "circle-diameter",
+      "length_mm": 25.0,
+      "width_mm": 25.0,
+      "source": "manufacturer-nominal",
+      "calibrated": false,
+      "uncertainty_mm": null,
+      "registration_date": "2026-11-28",
+      "auto_template": null,
+      "auto_template_state": "template-not-registered",
+      "notes": "圆外形检测需要独立模板；目录尺寸不能替代自动识别证据。"
+    }
+  ]
+}

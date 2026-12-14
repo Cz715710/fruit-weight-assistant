@@ -1,0 +1,281 @@
+/* Keep the full photograph visible. The background scrolls with the page, including in landscape. */
+.phone-label { display: none; }
+#reply:has(.rim-detail) { display: flex; align-items: center; gap: 12px; }
+.rim-detail {
+  flex: none;
+  position: relative;
+  width: 64px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--soft);
+}
+.rim-detail canvas { width: 100%; height: auto; display: block; }
+.rim-detail .icon {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  width: 20px;
+  height: 20px;
+  padding: 3px;
+  color: var(--green);
+  background: #fffffc;
+  border-radius: 50%;
+}
+#reply:has(.rim-detail[aria-expanded="true"]) { flex-direction: column; align-items: flex-start; }
+.rim-detail[aria-expanded="true"] { width: min(65%, 195px); align-self: center; }
+.picker-stage { touch-action: none; }
+#resetZoom { margin-left: auto; padding: 0 6px; }
+.touch-lens {
+  position: fixed;
+  z-index: 20;
+  pointer-events: none;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 1px #0e4e38, 0 6px 22px #061d154d;
+}
+@media (pointer: coarse), (max-width: 760px) {
+  body {
+    padding-top: env(safe-area-inset-top);
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+  /* Avoid focus zoom on iOS while retaining normal user-controlled page zoom. */
+  input:not([type=checkbox]), select, textarea, .search-tools :is(input,select) {
+    font-size: max(1rem, 16px);
+    scroll-margin-block: 12px;
+  }
+  .desktop-label { display: none; }
+  .phone-label { display: inline; }
+  .bar button, #referenceTools button, #morePhoto button, #clearPick, #retry {
+    min-width: var(--tap);
+  }
+  #spec {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: 0;
+  }
+  #chatForm textarea { max-height: clamp(82px, 25dvh, 148px); }
+  #referenceChatSend:disabled { opacity: .65; }
+  #chatForm { scroll-margin-block: 12px; }
+  #markCanvas, #pickCanvas, #lineGrip {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  #linePicker { animation: none; max-width: calc(100% - 12px); }
+  dialog { overscroll-behavior: contain; }
+  html:has(dialog[open]) { overflow: hidden; }
+  #options, #verification, #help, #extra {
+    max-height: calc(100dvh - 22px - env(safe-area-inset-top));
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+  }
+}
+
+/* On phones the example is the focal point, with the actions in thumb reach below it. */
+@media (max-width: 760px) and (orientation: portrait), (max-width: 520px) {
+  body[data-screen="start"] { --nav: 58px; }
+  [data-screen="start"] .flow {
+    --insets: calc(env(safe-area-inset-top) + env(safe-area-inset-bottom));
+    min-height: calc(100svh - var(--nav) - var(--insets));
+    width: min(90%, 420px);
+    padding-block: clamp(14px, 2.8svh, 32px) 12px;
+    justify-content: center;
+  }
+  #start { gap: 0; justify-items: center; text-align: center; }
+  .intro { display: contents; }
+  .fruit-list { margin-bottom: 12px; }
+  #title { line-height: 1.16; }
+  .intro .lead { margin-top: 16px; font-size: clamp(.85rem, 3.85vw, 1.05rem); }
+  #start .example {
+    order: 1;
+    margin-top: clamp(14px, 2.4svh, 22px);
+    width: clamp(210px, calc(100svh - 450px - var(--insets)), 100%);
+    border-radius: 26px;
+  }
+  #openPractice { order: 2; margin-top: 4px; }
+  .intro .btn-row {
+    order: 3;
+    width: 100%;
+    margin-top: 10px;
+    gap: 10px;
+  }
+  .intro .btn-row button { min-height: 54px; gap: 7px; }
+  #cloudNote { order: 4; margin-top: 10px; }
+  #toggleMarks { top: 7px; right: 7px; }
+  .example .photo-tag { top: 10px; left: 10px; }
+  #options, #verification, #help, #extra {
+    margin: auto 0 0;
+    width: 100%;
+    max-width: 100%;
+    border-radius: 24px 24px 0 0;
+    padding-inline: 22px;
+  }
+  #optionsForm > .row, #verifyForm > .row, #help > .row {
+    position: sticky;
+    top: -18px;
+    background: white;
+    z-index: 1;
+    margin-bottom: 8px;
+  }
+}
+@media (max-width: 520px) and (max-height: 760px) {
+  [data-screen="start"] .flow { padding-block: 12px; }
+  #title { font-size: clamp(1.35rem, 7vw, 2rem); }
+  #title br { display: none; }
+  #title span { margin-left: .08em; }
+  .intro .lead { margin-top: 12px; }
+  #start .example {
+    margin-top: 13px;
+    width: clamp(182px, calc(100svh - 356px - var(--insets)), 100%);
+  }
+  #openPractice { margin-top: 2px; }
+  .intro .btn-row { margin-top: 4px; }
+  .intro .btn-row button { min-height: 49px; }
+  #cloudNote { margin-top: 7px; }
+}
+
+@media (max-width: 760px) {
+  :root { --nav: 58px; }
+  .bar .brand { line-height: 1.25; }
+  #workSteps {
+    min-height: 54px;
+    padding-block: 10px;
+  }
+  #measure { padding: 7px; }
+  #measure .controls { padding: 12px clamp(8px, 3vw, 17px) 9px; min-width: 0; }
+  #measure #photoHost:not(.portrait) { min-height: 232px; aspect-ratio: 1.12; }
+  #measure #photoHost.portrait { max-height: 52svh; }
+  #measure .scale { --edge: 10px; --foot: clamp(44px, 13cqw, 60px); }
+  #photoHost .photo-tag { top: 9px; }
+  #viewOriginal { top: 4px; right: 6px; }
+  .reference-heading { gap: 6px 10px; }
+  .reference-heading .measurement { max-width: 100%; padding-inline: 10px; }
+  .reference-heading h1, #pickFruit h1 { font-size: 1.28rem; }
+  .measurement b { font-size: 1.04rem; }
+  #assistant { margin-top: 8px; padding-top: 4px; }
+  #assistant .voice-heading { top: 4px; }
+  #assistant #reply { line-height: 1.55; margin: 0; }
+  #turns ol { max-height: min(32dvh, 222px); }
+  #chatForm, #sceneChoices, #quickReplies, #edgeChoices, #standardChoices, #fruitTypes {
+    margin-top: 9px;
+  }
+  #referenceTools { margin-top: 1px; }
+  #standardChoices { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  #standardChoices button { padding: 8px 10px; overflow-wrap: anywhere; }
+  #morePhoto { margin-top: 6px; }
+  #orderExtras { margin-top: 8px; }
+  #history { margin-top: 14px; }
+  #report .record-meta { margin-bottom: 4px; }
+  #report #summary { margin-top: 6px; }
+  #report .btn-row { margin-top: 14px; }
+  #angles { margin-top: 10px; }
+  #details { margin-top: 14px; padding: 18px 16px; }
+  #fruits { gap: 8px; }
+  #fruits details { padding-block: 5px; }
+  #fruitHint { font-size: .925rem; line-height: 1.5; }
+  .fruit-toolbar { margin-block: 4px; }
+  #confirmFruit { margin-top: 12px; }
+  #pickHint { line-height: 1.45; }
+  #linePicker .row { margin-bottom: 4px; }
+  #linePicker #pickCoinPanel { margin-bottom: 9px; }
+  #linePicker #pickCoins button { line-height: 1.26; padding: 4px 2px; gap: 4px; }
+  #coinPrompt { line-height: 1.45; }
+  #linePicker #checkPick { min-height: 46px; }
+  #linePicker:has(#pickCoinPanel:not([hidden])) #pickCanvas {
+    max-height: max(150px, calc(96dvh - 356px));
+  }
+}
+@media (max-width: 359px) {
+  #quickReplies:has(button:nth-child(4)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bar .brand { font-size: .89rem; gap: 4px; }
+  .bar .brand img { width: 23px; height: 23px; }
+  .intro .btn-row button { padding-inline: 4px; }
+  #measure .controls { padding-inline: 7px; }
+  #referenceChatInput { padding-inline: 51px; }
+  #assistant .voice-heading { gap: 0; }
+  #workSteps li { gap: 4px; }
+  #workSteps li + li::before { margin-inline: 5px; }
+  .reference-heading h1, #pickFruit h1 { font-size: 1.18rem; }
+  .reference-heading .measurement { font-size: .82rem; }
+}
+
+/* Short, rotated phones keep the photo alongside the controls. */
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 521px) and (max-width: 1100px) {
+  :root, body[data-screen="start"] { --nav: 50px; }
+  .bar .brand { font-size: 1rem; gap: 6px; }
+  .bar .brand img { width: 30px; height: 30px; }
+  .bar nav, [data-screen="start"] .bar nav { gap: 8px; }
+  .bar nav button { font-size: .9rem; }
+  .wrap, [data-screen="start"] .wrap { width: 95%; }
+  [data-screen="start"] .flow {
+    justify-content: center;
+    padding-block: 10px;
+    min-height: calc(100svh - var(--nav) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+  #start {
+    grid-template-columns: minmax(0, 1fr) min(43%, calc(100svh - 74px));
+    gap: 4vw;
+    max-width: 830px;
+    margin: auto;
+    width: 100%;
+  }
+  .intro { text-align: left; padding: 0; }
+  .fruit-list { margin-bottom: 9px; justify-content: start; font-size: .82rem; }
+  #title { font-size: clamp(1.28rem, 3.42vw, 2rem); }
+  #title br { display: none; }
+  .intro .lead { margin-block: 10px 0; font-size: clamp(.8rem, 1.9vw, 1rem); line-height: 1.5; }
+  .intro .btn-row { margin: 12px 0 0; gap: 8px; }
+  .intro .btn-row button { min-height: 46px; padding-inline: 5px; font-size: .94rem; gap: 6px; }
+  #cloudNote { margin-top: 7px; justify-content: start; font-size: .76rem; }
+  #openPractice { margin-top: 3px; font-size: .9rem; }
+  .play-sample { width: 25px; height: 25px; }
+  #workSteps { min-height: 44px; padding-block: 6px; font-size: .88rem; }
+  #workSteps b { width: 23px; height: 23px; }
+  #measure { grid-template-columns: minmax(0, .96fr) minmax(0, 1fr); padding: 6px; }
+  #measure #photoHost, #measure #photoHost.portrait {
+    position: sticky;
+    top: max(8px, env(safe-area-inset-top));
+    align-self: start;
+    width: 100%;
+    min-height: 210px;
+    max-height: none;
+    height: min(calc(100svh - 120px), 50vw);
+    aspect-ratio: auto;
+  }
+  #measure .scale { --top: 48px; --foot: 40px; --edge: 6px; }
+  #measure .controls { padding: 6px 10px 6px 14px; min-width: 0; }
+  .controls h1, #pickFruit h1 { font-size: 1.15rem; }
+  #assistant { margin-top: 8px; }
+  #morePhoto, #angles, #report .btn-row { margin-top: 6px; }
+  #report .record-meta { margin-bottom: 0; }
+  #report .total strong { font-size: 2.6rem; }
+}
+@media (orientation: landscape) and (min-width: 546px) and (max-height: 540px) {
+  #linePicker[open] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) min(42%, 315px);
+    gap: 4px 12px;
+    padding: 8px;
+    align-items: center;
+  }
+  #linePicker > .row, #linePicker > #pickCoinPanel, #linePicker > #checkPick {
+    grid-column: 2;
+    margin: 0;
+  }
+  #linePicker h2 { font-size: 1rem; }
+  #linePicker .picker-stage {
+    grid-area: 1 / 1 / 5 / 2;
+    align-self: stretch;
+    min-height: 0;
+  }
+  #linePicker[open]:has(#pickCoinPanel) .picker-stage #pickCanvas { max-height: calc(95dvh - 20px); }
+  #pickCoins { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 4px; }
+  #linePicker #pickCoins button { padding: 2px; gap: 1px; line-height: 1.24; }
+  #coinPrompt { line-height: 1.35; margin-bottom: 4px; }
+  #linePicker #checkPick { font-size: .84rem; padding: 4px; min-height: 44px; }
+  #linePicker .row { gap: 4px; }
+  #linePicker #resetZoom { font-size: .8rem; padding: 0 3px; }
+  #linePicker #pickHint { font-size: .8rem; }
+}
