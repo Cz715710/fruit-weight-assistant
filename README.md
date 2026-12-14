@@ -1,14 +1,14 @@
-# 菜市场估重助手 · Fruit Weight Assistant
+# 镜衡——基于多模态感知与多专家协同的智能估重系统
 
-拍下一张带有硬币或标准卡片的水果照片，选中要买的几颗，核对参照物的尺寸，就能查看单果和整单的估计重量。
+把水果和手边能核实尺寸的物品一起拍下。点选要买的几颗，核对标线和实际长度，就能查看单果和整单的估计重量。
 
 [快速体验](#快速体验) · [拍摄与模型配置](开始使用.md) · [接口文档](README-api.md) · [华为云部署示例](deploy/README.md) · [MIT 许可](LICENSE)
 
-![菜市场估重助手首页，展示五颗橘子和一张标准尺寸的空白卡片](docs/home.png)
+![镜衡首页，拍照估重或上传照片](docs/home.png)
 
 ## 快速体验
 
-用 Python 3.11 和浏览器即可运行五橘练习。无需下载权重、配置密钥或构建前端。
+用 Python 3.11 和浏览器即可体验五橘练习。无需下载权重、配置密钥或构建前端。
 
 ~~~sh
 git clone https://github.com/Cz715710/fruit-weight-assistant.git
@@ -23,11 +23,11 @@ Windows 也可双击 `team-start.cmd`。macOS 和 Linux 可将命令中的 `pyth
 3. 查看总重，展开逐果明细，或返回首页重新练习。按 Ctrl+C 停止服务。
 
 <p align="center">
-  <img src="docs/reference.png" alt="移动端调整卡片长边和确认参照" width="280">
-  <img src="docs/result.png" alt="移动端查看五橘练习总重和逐果明细" width="280">
+  <img src="docs/reference.png" alt="手机上核对卡片的标线与长度" width="280">
+  <img src="docs/result.png" alt="手机上查看五颗橘子的估重和逐果明细" width="280">
 </p>
 
-练习使用生成的示例图片和预置轮廓。截图中的重量用于演示交互，不能用来评估实拍精度。
+练习使用生成的示例图片和预置轮廓。练习中的重量用于演示交互，不能用来评估实拍精度。
 
 ## 使用自己的照片
 
@@ -36,6 +36,8 @@ Windows 也可双击 `team-start.cmd`。macOS 和 Linux 可将命令中的 `pyth
 - **本地视觉模型**　按[安装说明](开始使用.md)准备依赖和模型，在 `models/rtdetr`、`models/sam2` 下放置配置与权重。草莓检测还需要 `models/fruit-yolos`。启动命令为 `python team_dev.py --models models`。
 - **可选云服务**　需要用自然语言核对参照物时，按[接口文档](README-api.md)配置服务，在启动命令后加 `--cloud`。云端功能可能发送图片局部、缩略图、对话和尺寸信息并产生费用。请使用可授权处理的照片。
 - **本地记录**　开发启动器只监听回环地址。订单和图片存入 `local-data/team/`，请勿提交该目录。多人部署前应配置访问控制与数据隔离。
+
+可选扩展模型的根目录由 `FRUIT_MASS_MODELS_ROOT` 指定。托管数据服务的配置见 [RDS](deploy/RDS.md) 和 [DCS](deploy/DCS.md)。本地体验无需开通云服务。
 
 ## 从照片到重量
 
@@ -54,6 +56,7 @@ Windows 也可双击 `team-start.cmd`。macOS 和 Linux 可将命令中的 `pyth
 python -m pip install -r requirements-test.txt
 python -m pytest tests -q -rs
 python design-system/export_tokens.py --check
+node --test
 ~~~
 
 浏览器回归还需要 Node.js、Chrome 和 playwright-core。检查脚本会建立临时数据库，不读取个人订单。

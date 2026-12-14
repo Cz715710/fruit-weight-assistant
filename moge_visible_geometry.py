@@ -82,7 +82,7 @@ def calibrate_visible(output, instance_mask, reference, checks=(), camera=None, 
     k = np.asarray(output["intrinsics"], dtype=float)
     if k.shape != (3, 3) or not np.isfinite(k).all() or min(k[0, 0], k[1, 1]) <= 0:
         raise ValueError("无效归一化内参")
-    # MoGe's normalized (u,v) use pixel centres (x+0.5)/W and (y+0.5)/H.
+
     pixel_k = np.array([[w, 0, -0.5], [0, h, -0.5], [0, 0, 1]]) @ k
     y, x = np.nonzero(accepted)
     xyz = points[accepted]
@@ -94,7 +94,7 @@ def calibrate_visible(output, instance_mask, reference, checks=(), camera=None, 
     cam = {"source": "moge_estimated_intrinsics"}
     if camera is not None:
         supplied = _camera_k(camera, w, h)
-        # v2 accepts horizontal FoV and assumes square pixels and a centred principal point.
+
         if (max(abs(pixel_k[0, 2] - supplied[0, 2]), abs(pixel_k[1, 2] - supplied[1, 2])) > 1.0
                 or max(abs(pixel_k[i, i] / supplied[i, i] - 1) for i in (0, 1)) > 0.01):
             raise ValueError("观测内参与外部标定不一致，请先对齐镜头、畸变、裁剪和主点")

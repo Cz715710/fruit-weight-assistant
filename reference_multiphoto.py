@@ -67,8 +67,8 @@ def _evaluate(store):
     if len(known_fields) > 1 and not set.intersection(*(set(known[f]) for f in known_fields)):
         conflicts.append({"field": "identity", "reason": "catalog_identifiers_disagree",
                           "fields": known_fields, "values": {f: suggestions[f] for f in known_fields}})
-    # Once the manufacturer identifies a barcode/SKU, an unrecognised brand or model qualifier
-    # should not be silently dropped. The missing association merits human review.
+
+
     specific = any(f in known_fields for f in ("barcode", "sku"))
     unresolved = [f for f in ("brand", "model") if f in known and not known[f]]
     if specific and unresolved:

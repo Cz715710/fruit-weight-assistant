@@ -19,6 +19,7 @@ from urllib.error import HTTPError
 from urllib.parse import urlsplit, urlunsplit
 from urllib.request import Request, build_opener
 
+import dcs_cache
 from scene_router_cloud import _NoRedirect, _unique_object
 from standard_sizes import STANDARD_PROMPT
 
@@ -222,7 +223,7 @@ _GUIDED_PROMPT = _DIALOGUE_RULES + (
     "a plausible match. Use concise Simplified Chinese."
 )
 
-# A generic visible edge cannot be paired with a manufacturer measurement.
+
 _AXES = {
     "length": ("length", "overall length", "total length", "全长", "总长度", "长度", "长"),
     "width": ("width", "overall width", "宽度", "宽"),
@@ -248,7 +249,7 @@ _BRANDS = (
     ("uni-ball", "uniball", "三菱铅笔"), ("sharpie",), ("deli", "得力"),
 )
 _COUNTRY_SUBDOMAINS = {"ac", "co", "com", "edu", "gov", "net", "org"}
-# Brand names do not necessarily identify the registered domain.
+
 _PUBLISHER_DOMAINS = {"deli": ("deliworld.com", "nbdeli.com")}
 _HOSTNAME = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]+")
 _TITLE_SUFFIX = re.compile(
@@ -361,7 +362,7 @@ def turn_budget():
     if _TURN_DEADLINE.get() is not None:
         yield
         return
-    # The browser waits 90 s. Leave room for local work and the response.
+
     token = _TURN_DEADLINE.set(time.monotonic() + 75)
     try:
         yield
@@ -370,7 +371,7 @@ def turn_budget():
 
 
 def _bounded(operation, timeout):
-    # DNS and stalled response bodies can outlast a socket timeout.
+
     result = queue.Queue(maxsize=1)
     now = time.monotonic()
     deadline = now + timeout
@@ -519,7 +520,7 @@ def _read_choices(result, allowed_ids):
         for row in result["ruler_readings"][:12]:
             if not isinstance(row, dict) or not isinstance(row.get("id"), str) or row["id"] not in allowed_ids:
                 continue
-            # These are untrusted observations. Keep contradictory readings for the pixel check.
+
             readings.append({k: row.get(k) for k in ("id", "start", "end", "unit", "placement")})
         if readings:
             parsed["ruler_readings"] = readings
@@ -768,10 +769,10 @@ def chat_reference(candidates, crops, current, turns, message, *, scene=None, gu
                    "不要把旧数值抄进本轮 quote，长度仅填 length_quote，拍摄距离只填 camera_quote，高度差只填 gap_quote。"
                    "已知数据见 prior_plane 和 exchange。若要追问具体量，在 asking 中标出目标字段。"
                    "不要重复询问已知项；对话里不用复述数字，basis 用不含数值的文字描述。")
-    # Only use the final structured answer. Allow extra time to compare the
-    # overview, numbered endpoints and local crops before choosing an object.
-    # One locally verified rim with no user instructions only needs visual
-    # identification. Save deliberation for ambiguity, multi-step input and review.
+
+
+
+
     direct = (inventory and not message and len(candidates) == 1 and
               candidates[0].get("verified_diameter") and candidates[0].get("small_print"))
     deliberating = guided and not direct
@@ -789,7 +790,7 @@ def chat_reference(candidates, crops, current, turns, message, *, scene=None, gu
     allowed = {candidate["id"] for candidate in candidates}
     def complete(deadline):
         response = _post("/chat/completions", body, key, deadline)
-        # Reserve time for a concise retry. Never use a partial JSON response.
+
         choices = (response or {}).get("choices")
         ended = (choices[0].get("finish_reason") if isinstance(choices, list) and len(choices) == 1
                  and isinstance(choices[0], dict) else None)
@@ -853,8 +854,8 @@ def _unmark(line):
 
 
 def _exact_title(title, names, model):
-    # Comparing an exact product-name clause prevents a suffix such as Pro or XL
-    # from turning a related variant into a match.
+
+
     value = _unmark(title)
     clauses = re.split(r"\s+(?:[-–—|·])\s+|\s*[:｜]\s*", value)
     first = _NEUTRAL_PRODUCT.sub("", clauses[0])
@@ -866,7 +867,7 @@ def _exact_title(title, names, model):
         return True
     if not _TITLE_SUFFIX.fullmatch(clauses[1]):
         return False
-    # A manufacturer may append its own name or a localized support-site name.
+
     for clause in clauses[2:]:
         publisher = re.sub(r"\s*\([^()]*\)$", "", clause)
         publisher = re.sub(r"\s+(?:support|official site)$|支持$|支援$|官网$", "", publisher).strip()
@@ -879,8 +880,8 @@ def _exact_title(title, names, model):
 def _named_measurement(line, axis, component=""):
     field = _unmark(line).strip("| ").lstrip("-+ ")
     if component:
-        # Require both part and axis on this row. A nearby heading, summary or
-        # unqualified product dimension cannot identify the measured component.
+
+
         if not field.startswith(component):
             return None
         field = field[len(component):].lstrip(" |:")
@@ -893,7 +894,7 @@ def _named_measurement(line, axis, component=""):
 
 def _mm(number, unit):
     raw = Decimal(number.replace(",", "."))
-    # The last printed digit defines the source's rounding precision.
+
     factor = Decimal(str(_UNITS[unit]))
     return raw * factor, Decimal(1).scaleb(raw.as_tuple().exponent) * factor
 
@@ -979,8 +980,8 @@ def _lookup(brand, model, axis, key, deadline, component=""):
     )[:3]
     if not sources:
         return None
-    # Search returns page content separately from snippets and summaries. Verify it
-    # against the same identity and measurement rules as the Fetch response.
+
+
     verified = {url: _source_measurements(urls[url], names, folded_model, axis, component) for url in sources}
     fetch_results = queue.Queue(maxsize=len(sources))
     fetch_deadline = min(deadline - 1, time.monotonic() + 10)
@@ -1020,7 +1021,10 @@ def search_reference_spec(brand, model, axis_label):
     key = _key()
     if not key or not brand or not model or not axis:
         return None
-    return _bounded(lambda deadline: _lookup(brand, model, axis, key, deadline), 24)
+    return dcs_cache.reference_spec(
+        brand, model, axis, None,
+        lambda: _bounded(lambda deadline: _lookup(brand, model, axis, key, deadline), 24),
+    )
 
 
 def search_component_spec(brand, model, component, axis):
@@ -1028,4 +1032,7 @@ def search_component_spec(brand, model, component, axis):
     brand, model, key = _identity(brand), _identity(model), _key()
     if not key or not brand or not model or not valid_component(component, axis):
         return None
-    return _bounded(lambda deadline: _lookup(brand, model, axis, key, deadline, component), 24)
+    return dcs_cache.reference_spec(
+        brand, model, axis, component,
+        lambda: _bounded(lambda deadline: _lookup(brand, model, axis, key, deadline, component), 24),
+    )

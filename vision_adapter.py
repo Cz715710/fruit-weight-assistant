@@ -388,8 +388,8 @@ def _outline_sectors(image, mask, threshold):
     x, y, w, h = cv2.boundingRect(mask)
     angle = np.arctan2(yy - (y + h / 2), xx - (x + w / 2))
     sectors = np.floor(angle * 4 / np.pi).astype(int) % 8
-    # A shadow can nearly cancel the luminance transition on one side of the
-    # fruit. The colour transition must also be localised to the contour.
+
+
     visible = set()
     for channel in (cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY),
                     cv2.cvtColor(crop, cv2.COLOR_BGR2HSV)[:, :, 1]):
@@ -413,7 +413,7 @@ def _review_subject_focus(image, items, quality):
     if not threshold or not items or not quality["exposure_ok"] or any(
             item["occluded"] or not .85 <= (item["sam_iou"] or 0) <= 1 for item in items):
         return False
-    # Use the same analysis resolution and threshold as the whole-frame test.
+
     small, _ = _resize_max(image, max(320, _env_int("FRUIT_QUALITY_MAX_SIDE", 1600)))
     gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
     lap = cv2.Laplacian(gray, cv2.CV_32F)
@@ -435,8 +435,8 @@ def _review_subject_focus(image, items, quality):
         ring.fill(0)
         cv2.drawContours(ring, [boundary], 0, 1, thickness=3)
         y, x = np.nonzero(ring)
-        # Require distributed edge detail. A sharp stalk or a neighbouring object
-        # cannot compensate for blur over most of the outline.
+
+
         angle = np.arctan2(y - (top + height / 2), x - (left + width / 2))
         sectors = np.floor(angle * 4 / np.pi).astype(int) % 8
         sharp = 0
@@ -447,7 +447,7 @@ def _review_subject_focus(image, items, quality):
             yy, xx = y[keep], x[keep]
             variance = float(lap[yy, xx].var())
             gradient = float(slope_sq[yy, xx].mean())
-            # A blurred high-contrast ramp has a strong slope but little curvature.
+
             if variance >= gradient >= threshold:
                 sharp += 1
         checks.append({"instance_id": item["instance_id"], "sharp_sectors": sharp,
@@ -457,9 +457,9 @@ def _review_subject_focus(image, items, quality):
     for item, check in zip(items, checks):
         if check["sharp_sectors"] >= 6:
             continue
-        # For large subjects or a group of independently detected fruit, the
-        # outline may be reliable for measuring size even if skin detail is soft.
-        # Keep weak masks and small isolated subjects on the strict path.
+
+
+
         if item["sam_iou"] < .93 or (len(items) == 1 and
                 item["mask_area_px"] < .10 * image.shape[0] * image.shape[1]):
             return False
@@ -1023,8 +1023,8 @@ def detect_instances(image, species, object_detections=None):
             object_detections.append(item)
     version = "rtdetr-local:{}".format((path.name or "local")[:48])
     if species == "auto" and not _env("FRUIT_VISION_ALLOWED_LABELS"):
-        # COCO does not know strawberries. Recheck isolated uncertain apple
-        # predictions, but keep a coherent group supported by a strong apple.
+
+
         apple_group = any(d["label"] == "apple" and d["score"] >= .8 for d in detections)
         known = [item for item in detections
                  if apple_group or item["label"] != "apple" or item["score"] >= .7]
@@ -1338,8 +1338,8 @@ def analyze_request(request):
     preview_only = expanded or detected_labels == {"banana"} or (len(detected_labels) > 1 and not mixed_selection)
     review_focus = not geometry_quality and not preview_only
     if review_focus and not mixed_selection:
-        # A strong fruit in a group warrants segmentation of its neighbours.
-        # Each neighbour must still independently pass the mask and edge checks.
+
+
         if not any(.8 <= d["score"] <= 1 for d in detections):
             return reject_quality()
         if not quality["exposure_ok"] and not (

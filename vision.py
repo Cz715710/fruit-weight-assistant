@@ -301,7 +301,7 @@ def _detection_preview(result, width, height, config):
                         and _preview_coordinate(point[1], height) for point in mask)):
             item["mask"] = mask
         if result.get("status") == "reference_selection":
-            # A detection box may touch a border even when its fruit is fully visible.
+
             if "mask" not in item or "confidence" not in item:
                 item["quality_ok"] = False
             elif any(x <= 0 or y <= 0 or x >= width - 1 or y >= height - 1 for x, y in mask):

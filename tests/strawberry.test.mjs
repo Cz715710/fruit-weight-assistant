@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { closeRequest, fruit, result, routeEligible } from '../web/ui/domain.js';
 import { report } from '../web/ui/views.js';
 import { settings } from '../web/ui/settings.js';
+import { panel, content } from './report-panel.mjs';
 
 const config = {
   reference_input_version: 'v2',
@@ -44,35 +45,11 @@ test('an identified strawberry uses the current two-axis estimate and no previou
   assert.throws(() => closeRequest(order, config));
 });
 
-// A small in-memory view fixture. No model, image, microphone or HTTP request.
-function panel(t) {
-  const previous = globalThis.document;
-  t.after(() => {
-    if (previous === undefined) delete globalThis.document;
-    else globalThis.document = previous;
-  });
-  const nodes = new Map();
-  function create() {
-    return {
-      children: [], textContent: '', parentElement: {}, classList: { toggle() {} },
-      append(...items) { this.children.push(...items); },
-      replaceChildren(...items) { this.children = items; },
-      querySelector: get,
-    };
-  }
-  function get(name) {
-    if (!nodes.has(name)) nodes.set(name, create());
-    return nodes.get(name);
-  }
-  globalThis.document = { body: { dataset: {} }, getElementById: get, createElement: create };
-  return get;
-}
-const content = (node) => [node.textContent, ...node.children.map(content)].join(' ');
-
 test('berry details show only the measured axes and never offer an invented mesh or extra views', (t) => {
   const get = panel(t), order = fixture();
   report(order, 16);
   assert.match(get('summary').textContent, /草莓 · 1 颗。整单粗估范围 12 至 20 克/);
+  assert.equal(get('resultNote').hidden, true);
   for (const id of ['side', 'oblique', 'angles']) assert.equal(get(id).hidden, true);
   const facts = content(get('fruits'));
   assert.match(facts, /长径 37.5 mm · 短径 28.3 mm/);
@@ -84,10 +61,30 @@ test('berry details show only the measured axes and never offer an invented mesh
   order.draft.range_g = [null, 60];
   report(order, 32);
   assert.match(get('summary').textContent, /草莓 · 2 颗，平均每颗 16 克/);
-  assert.match(get('summary').textContent, /用秤复核/);
-  assert.doesNotMatch(get('summary').textContent, /粗估范围/);
-  assert.doesNotMatch(content(get('fruits').children[0]), /超出样本范围/);
-  assert.match(content(get('fruits').children[1]), /超出样本范围/);
+  assert.doesNotMatch(get('summary').textContent, /粗估范围|样本|复核/);
+  assert.doesNotMatch(content(get('fruits')), /样本|复核/);
+  assert.equal(get('resultNote').hidden, false);
+  assert.equal(get('resultNote').textContent, '本次估重可能有偏差，建议用秤复核。');
+});
+
+test('a strawberry range warning survives old per-fruit records until a scale reading exists', (t) => {
+  const get = panel(t);
+  for (const legacy of [false, true]) {
+    const order = fixture();
+    if (legacy) order.draft.instances[0].shapes.strawberry_power.outside_training_range = true;
+    else order.draft.outside_training_range = true;
+    for (const status of ['awaiting_choice', 'locked', 'verified']) {
+      order.status = status;
+      report(order, 16);
+      assert.equal(get('resultNote').hidden, false);
+      assert.equal(get('resultNote').textContent, '本次估重可能有偏差，建议用秤复核。');
+    }
+    order.truth_g = 17;
+    report(order, 16);
+    assert.equal(get('resultNote').textContent, '');
+    assert.equal(get('resultNote').hidden, true);
+    assert.equal(get('delta').textContent, '估低 1 克');
+  }
 });
 
 test('selecting strawberry clears the previous cultivar and hides density choices', (t) => {

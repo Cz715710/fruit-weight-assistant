@@ -90,7 +90,7 @@ def fit(rows, request_fraction):
     ratio = thickness(rows)
     config.update(thickness_ratio=ratio, top_factor=conversion(rows, False, ratio), side_factor=conversion(rows, True, ratio),
                   typical_g=median(r["truth_g"] for r in rows))
-    # Leave each target fruit out when producing its action-gain training label.
+
     gains, raw = [], []
     for item in paired:
         others = [r for r in rows if r["object_id"] != item["object_id"]]
@@ -104,7 +104,7 @@ def fit(rows, request_fraction):
               for column, c in zip(zip(*raw), centers)]
     x = [[(v - c) / s for v, c, s in zip(pair, centers, scales)] for pair in raw]
     gain_center = mean(gains)
-    # Two-feature ridge regression with fixed shrinkage, intercept excluded.
+
     ridge = len(paired) * 0.25
     a = sum(u * u for u, v in x) + ridge
     b = sum(u * v for u, v in x)

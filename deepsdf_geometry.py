@@ -142,7 +142,7 @@ def train(manifest, checkpoint, steps=1000, samples=512, latent=64, width=256, s
     codes = nn.Embedding(len(dev),latent)
     nn.init.normal_(codes.weight,std=0.01)
     optimizer = torch.optim.Adam([{"params":decoder.parameters(),"lr":5e-4},{"params":codes.parameters(),"lr":1e-3}])
-    # Truncated SDF likelihood plus a zero-centred Gaussian shape-code prior.
+
     clamp = 0.1
     for iteration in range(steps):
         if iteration % len(dev) == 0:

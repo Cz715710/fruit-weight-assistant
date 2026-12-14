@@ -242,7 +242,9 @@ test('reply and result playback are separate, can be stopped, and never read the
   assert.equal(log.spoken[2].text, '整单估重。约117.3克。柑橘，5 颗。预计金额 4.20元');
   log.spoken[2].onend();
   assert.equal(result['aria-pressed'], 'false');
+  get('resultNote').textContent = '本次估重可能有偏差，建议用秤复核。';
   result.click();
+  assert.equal(log.spoken[3].text.match(/建议用秤复核/g)?.length, 1);
   log.spoken[3].onerror();
   assert.match(get('resultVoiceStatus').textContent, /无法播报/);
   window.speechSynthesis = undefined;

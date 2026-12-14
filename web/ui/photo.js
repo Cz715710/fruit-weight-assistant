@@ -1,8 +1,8 @@
 import { fruitNumber, moveLine } from './domain.js';
 
 export function raster(source) {
-  // Use decoded dimensions, including the browser's EXIF rotation. Layout
-  // dimensions are unrelated to the camera frame and may exist before it does.
+
+
   const width = source.videoWidth ?? source.naturalWidth ?? source.width;
   const height = source.videoHeight ?? source.naturalHeight ?? source.height;
   if (!width || !height) throw new Error('还没有拍到画面，请再试一次。');
@@ -18,7 +18,7 @@ export function raster(source) {
   return c;
 }
 function checkResolution(frame) {
-  // Match orders.DEFAULT_CONFIG before creating a new order.
+
   if (Math.min(frame.width, frame.height) < 320)
     throw new Error('照片分辨率过低，请选择短边至少 320 像素的原图，或重新拍摄。');
   return frame;
@@ -54,7 +54,7 @@ function shape(points) {
   return path;
 }
 
-// Hit testing uses the measured vertices, never a bounding box or the display stroke.
+
 function polygonArea(points) {
   let twice = 0;
   for (let i = 0, j = points.length - 1; i < points.length; j = i++)
@@ -75,7 +75,7 @@ export function hitContour(contours, x, y) {
   let best = null, area = Infinity;
   for (const { id, polygon } of contours || []) {
     if (!id || !polygon || polygon.length < 3 || !contains(polygon, x, y)) continue;
-    // A small selectable part can be nested in the outline of a larger object.
+
     const size = polygonArea(polygon);
     if (size > 0 && size < area) {
       area = size;
@@ -92,7 +92,7 @@ function rimPath(points) {
     const [x, y] = points[i], [a, b] = points[(i + 1) % n];
     perimeter += Math.hypot(x - a, y - b);
   }
-  // Only compact, near-circular rims get an interpolating curve. Keep straight edges exact.
+
   if (4 * Math.PI * polygonArea(points) < .88 * perimeter ** 2) return shape(points);
   const path = new Path2D();
   path.moveTo(...points[0]);
@@ -223,7 +223,7 @@ export function paint(canvas, photo, { items = [], picked, ref, contours = [], l
         ctx.strokeRect(l, t, r - l, bottom - t);
       }
     }
-    // Keep the touch target large but leave the actual rim visible on small photos.
+
     const grip = Math.min(8, Math.max(4, Math.hypot(a[0]-b[0], a[1]-b[1]) * .21));
     ctx.beginPath();
     ctx.moveTo(...a);
@@ -243,7 +243,7 @@ export function paint(canvas, photo, { items = [], picked, ref, contours = [], l
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       const w = Math.min(W - 8, ctx.measureText(label).width + 24);
-      // Try both sides of the measured edge. Fruit numbers and handles must remain readable.
+
       const cx = (a[0] + b[0]) / 2,
         cy = (a[1] + b[1]) / 2;
       const vertical = Math.abs(a[1] - b[1]) > Math.abs(a[0] - b[0]);
@@ -263,7 +263,7 @@ export function paint(canvas, photo, { items = [], picked, ref, contours = [], l
       if (!position) {
         ctx.restore();
         return;
-      } // The measurement remains visible in the panel.
+      }
       const [x, y] = position;
       ctx.fillStyle = '#122e24f5';
       ctx.beginPath();
@@ -276,7 +276,7 @@ export function paint(canvas, photo, { items = [], picked, ref, contours = [], l
   ctx.restore();
 }
 
-// Source coordinates for the model, CSS pixels for finger targets and tap slop.
+
 export function imagePoint(canvas, event) {
   const { left, top, width, height } = canvas.getBoundingClientRect();
   if (!width || !height || !canvas.width || !canvas.height) return null;
@@ -286,8 +286,8 @@ export function imagePoint(canvas, event) {
   return Number.isFinite(x) && Number.isFinite(y) ? { x, y, sx, sy, clientX, clientY } : null;
 }
 
-// The dialog slides in by 12 CSS pixels. Only movement of the pointer itself
-// counts as a drag, even if the canvas is still moving under the finger.
+
+
 export function dragDelta(origin, point) {
   const x = point.clientX - origin.clientX, y = point.clientY - origin.clientY;
   return { dx: x * origin.sx, dy: y * origin.sy, distance: Math.hypot(x, y) };
@@ -315,13 +315,13 @@ export function lineEditor(canvas, read, onChange, onSelect, magnify) {
       const dx = bx - ax, dy = by - ay;
       const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
       const separation = Math.hypot(ax + t * dx, ay + t * dy);
-      // Short coin diameters can fit entirely inside the two 24px touch targets.
+
       const middle = t >= 1 / 3 && t <= 2 / 3;
       end = !middle && distances[near] <= 24 && !e.shiftKey ? near : null;
-      // Keep handles draggable, but don't let the invisible touch padding eat adjacent taps.
+
       if (separation <= 3 || distances[near] <= 8) hit = null;
-      // Touch swipes from a neighboring outline cannot move the old handle.
-      // A precise mouse still supports drag-through within the original hit area.
+
+
       canDrag = (!hit || e.pointerType !== 'touch') && (separation <= 24 || (e.pointerType !== 'touch' && !state.edited &&
         ref?.polygon && contains(ref.polygon, x, y)));
     }
@@ -415,7 +415,7 @@ export function bindCamera({ accept, report, canDrop }) {
     release();
     if (cam.open) cam.close();
   }
-  // A queued close event may belong to a dialog already opened again.
+
   cam.addEventListener('close', () => { if (!cam.open) release(); });
   window.addEventListener('pagehide', close);
   document.addEventListener('visibilitychange', () => {
@@ -424,7 +424,7 @@ export function bindCamera({ accept, report, canDrop }) {
   function fallback(picker) {
     const view = cam.dataset.stage;
     close();
-    // Remain in the original click so mobile browsers allow the native picker.
+
     choose(picker, view);
   }
   el('cameraAlbum').onclick = () => fallback('quickUpload');

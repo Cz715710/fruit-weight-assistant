@@ -6,12 +6,12 @@
     <meta name="theme-color" content="#fafbf4" />
     <meta name="page-type" content="software" />
     <meta name="site-kind" content="software" />
-    <title>水果拍照估重 · 菜市场估重助手</title>
+    <title>镜衡——基于多模态感知与多专家协同的智能估重系统</title>
     <meta
       name="description"
-      content="把水果和一件知道尺寸的物品一起拍下，核对标线后查看整单和每颗水果的估计重量。"
+      content="把水果和手边的物品拍在一起。说出品牌型号查尺寸，或直接填入实测长度，核对标线后查看估重。"
     />
-    <meta property="og:title" content="菜市场估重助手" />
+    <meta property="og:title" content="镜衡——基于多模态感知与多专家协同的智能估重系统" />
     <meta property="og:description" content="拍照识别水果，核对参照，查看整单估重。" />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="/media/citrus.webp" />
@@ -30,8 +30,8 @@
     <header class="nav">
       <a class="skip-link" href="#workspace">跳到估重区</a>
       <div class="wrap bar">
-        <a class="brand" href="/" id="brand"
-          ><img src="/media/mark.svg" width="40" height="40" alt="" />菜市场估重助手</a
+        <a class="brand" href="/" id="brand" aria-label="镜衡首页"
+          ><img src="/media/mark.svg" width="40" height="40" alt="" />镜衡</a
         >
         <nav aria-label="主要功能">
           <button id="navSetup" aria-label="新建估重" hidden>
@@ -87,7 +87,7 @@
               <h1 id="title">水果有多重？<br /><span>拍照估一估<svg
                 viewBox="0 0 220 20" preserveAspectRatio="none" aria-hidden="true"
               ><path fill="currentColor" d="M2 15C50 1 146-5 211 7q15 5 3 7C140 8 78 8 5 19Q-2 19 2 15Z"/></svg></span></h1>
-              <p class="lead">在水果旁放一枚硬币或一张标准卡片，<br />从正上方拍全，就能估算单颗和总重量。</p>
+              <p class="lead">把水果和手边的物品一起拍全。<br />说出品牌型号查尺寸，也可以自己填。</p>
               <div class="btn-row">
                 <button class="primary" id="takePhoto"><i data-icon="camera"></i>拍照估重</button>
                 <button class="secondary" id="choosePhoto"><i data-icon="image"></i><span class="desktop-label">上传照片</span><span class="phone-label">从相册选</span></button>
@@ -177,7 +177,6 @@
               <div id="working" role="status" hidden>
                 <div class="pulse"><i data-icon="focus"></i></div>
                 <h1></h1>
-                <p></p>
               </div>
               <div id="pickFruit" hidden>
                 <h1>选择要估重的水果</h1>
@@ -237,7 +236,7 @@
                       id="referenceChatInput"
                       rows="1"
                       enterkeyhint="send"
-                      placeholder="描述其他参照物，或补充尺寸"
+                      placeholder="说出物品、型号或实测长度"
                       maxlength="240"
                       autocomplete="off"
                       required
@@ -431,21 +430,39 @@
         <h2 id="helpTitle">拍摄指南</h2>
         <button data-dismiss class="icon-btn" aria-label="关闭"><i data-icon="x"></i></button>
       </div>
-      <ol class="guide-list">
+      <div class="guide-steps" role="group" aria-label="操作图解">
+        <button aria-pressed="true" type="button" aria-controls="helpSelect">1　选择水果</button>
+        <button aria-pressed="false" type="button" aria-controls="helpReference">2　确认参照</button>
+      </div>
+      <div class="guide-art">
+        <a id="helpSelect" href="/media/guide-1.webp" target="_blank" rel="noopener" aria-label="放大选择水果图解">
+          <img loading="lazy" width="1560" height="2080" src="/media/guide-1.webp" alt="点选照片上的水果或对应编号。再点取消，核对数量后确认选择。" />
+        </a>
+        <a id="helpReference" hidden href="/media/guide-2.webp" target="_blank" rel="noopener" aria-label="放大确认参照图解">
+          <img loading="lazy" width="1560" height="2080" src="/media/guide-2.webp" alt="耳机盒也能当参照。选中实物，说出品牌、型号和要量的边，核对查到的尺寸。也能直接填写实测长度。" />
+        </a>
+      </div>
+      <div class="guide-tools">
+        <a href="/media/guide-1.webp" id="zoomGuide" target="_blank" rel="noopener">放大图解 ↗</a>
+        <button class="primary" type="button" id="nextGuide">下一张</button>
+      </div>
+      <details id="guideMore">
+        <summary>拍摄和标线技巧</summary>
+        <ol class="guide-list">
         <li>
           <strong>把水果单层摆开</strong>
           <p>苹果、柑橘和草莓之间留出空隙。草莓请横放，让果尖和果蒂都入镜。拍到多颗时，可以点选同一种水果一起估重。</p>
         </li>
         <li>
-          <strong>放一件知道尺寸的物品</strong>
-          <p>可用标准大小的空白卡片，长边 85.6 毫米。和水果放在同一平面，避开姓名、卡号等个人信息。</p>
+          <strong>用身边能核对尺寸的物品</strong>
+          <p>把耳机盒或有明确规格的商品放在水果旁，尽量放在同一平面。说明品牌、型号和要量的边，核对实物与查询结果。查不到时可补充实测长度或换个参照。</p>
         </li>
         <li>
           <strong>垂直俯拍，留出四周</strong>
-          <p>拍全每颗水果和参照物。核对时可以拖动标线，也可以告诉 DeepSeek 该用哪件物品。</p>
+          <p>拍全水果和参照物，避开个人信息。用外壳宽度时，对齐左右最外沿。包装尺寸、机身尺寸和屏幕对角线要分清。</p>
         </li>
-      </ol>
-      <button data-dismiss class="primary full">知道了</button>
+        </ol>
+      </details>
     </dialog>
     <dialog id="linePicker" aria-labelledby="linePickerTitle">
       <div class="row">
@@ -460,10 +477,10 @@
         <p id="pickHint" role="status"></p>
         <button class="text" id="clearPick">重画</button>
       </div>
-      <div id="pickCoinPanel" hidden>
-        <p id="coinPrompt">硬币与水果同平面，标线已对准直径？选面额直接估重。</p>
+      <details id="pickCoinPanel" hidden>
+        <summary id="coinPrompt">同平面硬币直径，选面额估重</summary>
         <div id="pickCoins" role="group" aria-labelledby="coinPrompt"></div>
-      </div>
+      </details>
       <button class="primary full" id="checkPick" disabled>让 DeepSeek 核对</button>
     </dialog>
     <dialog id="camera" aria-label="相机">

@@ -1,4 +1,4 @@
-/* The live frame is exactly what gets captured, including on rotation. */
+
 #camera video { object-fit: contain; }
 #cameraAlbum, #cameraNative { display: none; }
 #cameraHint {

@@ -1,0 +1,15 @@
+
+services:
+  app:
+    volumes:
+      - type: bind
+        source: "${FRUIT_SERVICES_DIR:?Set FRUIT_SERVICES_DIR outside the project}"
+        target: /run/fruit-services
+        read_only: true
+        bind:
+          create_host_path: false
+    environment:
+      FRUIT_DATABASE_URL_FILE: /run/fruit-services/db.uri
+      FRUIT_REDIS_URL_FILE: /run/fruit-services/cache.uri
+      FRUIT_CACHE_KEY_FILE: /run/fruit-services/cache.key
+      FRUIT_REDIS_CA_FILE: "${FRUIT_REDIS_CA_FILE:-}"

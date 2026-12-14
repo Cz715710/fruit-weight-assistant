@@ -1,6 +1,6 @@
 const record = (hash) => /^#(?:reference|order)\/([a-f0-9]{32})$/.exec(hash)?.[1];
 
-// Store only the page number in browser history. Searches live in this tab's memory.
+
 export function createNavigation({ blocked, reopen }, win = window) {
   const { history, location } = win;
   const index = () => history.state?.weighPage;
@@ -19,7 +19,7 @@ export function createNavigation({ blocked, reopen }, win = window) {
   }
 
   function sync(hash) {
-    // A write can finish between an accidental Back and its compensating Forward.
+
     if (index() !== (opening || page).index) {
       deferred = hash;
       return;
@@ -33,7 +33,7 @@ export function createNavigation({ blocked, reopen }, win = window) {
       return;
     }
     if (page.hash === hash) return;
-    // Returning via the app's own list/home buttons should not create A → B → A.
+
     if (hash === '' || hash === '#history') {
       let i = page.index - 1;
       while (hash === '' && pages.get(i)?.hash) i--;
@@ -65,14 +65,14 @@ export function createNavigation({ blocked, reopen }, win = window) {
       else history.replaceState({ weighPage: current.index }, '', url(current.hash));
       return;
     }
-    // A pasted fragment can create a same-document entry outside our stack.
+
     if (index() == null) history.replaceState({ weighPage: page.index + 1 }, '', location.href);
     const cached = pages.get(index());
     opening = cached?.hash === location.hash ? cached : { index: index(), hash: location.hash };
     try {
       await reopen();
     } finally {
-      // A failed read keeps the requested URL for the existing read-only Retry.
+
       if (opening) {
         page = opening;
         opening = null;

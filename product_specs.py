@@ -45,8 +45,8 @@ def _mentions(text, term):
 
 
 def _complete_model_text(query, product):
-    # Unknown qualifiers often designate another hardware revision, a sleeve, or a kit.
-    # Only remove the identity and neutral category words before deciding it is the same model.
+
+
     aliases = [*product["models"], product["brand"], *product["brand_aliases"], *product["keywords"],
                "bluetooth", "wireless", "蓝牙", "无线", "型号"]
     rest = query
@@ -160,7 +160,7 @@ class TaobaoSellerAdapter:
                 return {"status": "provider_unavailable"}
             if not variants:
                 variants = [{"barcode": item.get("barcode", ""), "sku_id": ""}]
-            # outer_id is the seller's own ID. It is not necessarily a manufacturer's part number.
+
             return {"status": "ok", "variants": [
                 {"gtin": _text(v.get("barcode")), "market_sku_id": _text(v.get("sku_id"))}
                 for v in variants if isinstance(v, dict)
@@ -237,8 +237,8 @@ def _market(adapter, item_id, sku_id, rows, layer, edge):
         return _response("not_found", provider=provider, **details)
     if not matched:
         return _response("missing_dimensions", provider=provider, **details)
-    # Orders persist the complete verified selection in their own snapshots. This bounded cache
-    # only supports standalone get_spec for recent online options, which may share the same GTIN.
+
+
     with MARKET_RECORDS_LOCK:
         for row in matched:
             MARKET_RECORDS[row["id"]] = dict(row)
@@ -320,7 +320,7 @@ def search(payload, *, adapter=None):
         rows = [r for r in rows if _gtin(r["gtin"]) == gtin]
         basis.append("gtin")
 
-    # If both a market link and a structured local identity were supplied, intersect those facts.
+
     if item_id:
         return _market(adapter if adapter is not None else TaobaoSellerAdapter.configured(),
                        item_id, sku_id, rows, layer, edge)
@@ -342,7 +342,7 @@ def search(payload, *, adapter=None):
             rows = [r for r in rows if r["product_id"] in exact_keys]
             basis.append("model")
         else:
-            # An unknown model/code is never shortened into a known product's model.
+
             if re.search(r"[a-z]+[- ]?[0-9]|[0-9][- ]?[a-z]+|[0-9]{3,}", query):
                 return _response("not_found", reason="unknown_model_or_sku")
             category = " ".join((category, query)).strip()

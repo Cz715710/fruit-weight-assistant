@@ -1,5 +1,5 @@
-// Only the 48px-wide strip over the measurement captures a drag. The rest
-// of the photograph is available for native scrolling and pinch zoom.
+
+
 export function placeGrip(grip, canvas, line) {
   grip.hidden = !line || line.length !== 2 || !canvas.clientWidth || !canvas.clientHeight;
   if (grip.hidden) return;
@@ -13,8 +13,8 @@ export function placeGrip(grip, canvas, line) {
   });
 }
 
-// Some phone browsers resize only the visual viewport as the keyboard opens.
-// Move the composer just enough to expose the send button, never on user scroll.
+
+
 export function followKeyboard(field) {
   const view = window.visualViewport;
   let frame;
@@ -34,8 +34,8 @@ export function followKeyboard(field) {
   (view || window).addEventListener('resize', schedule);
 }
 
-// Keep the original raster and endpoints unchanged. Only the displayed canvas
-// moves, so imagePoint() continues to map taps into source pixels after a pinch.
+
+
 export function pinchView(canvas, resetButton, cancelLine, redraw) {
   const stage = canvas.parentElement;
   if (!stage || !resetButton) return { scale: 1, reset() {} };
@@ -101,8 +101,8 @@ export function pinchView(canvas, resetButton, cancelLine, redraw) {
   return { reset, get scale() { return scale; } };
 }
 
-// Sample the source, not the already painted markers. The crosshair is
-// centred on the real endpoint even when the user grips it off centre.
+
+
 export function touchLens(canvas, source) {
   let lens;
   return (point, event) => {

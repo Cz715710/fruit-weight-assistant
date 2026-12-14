@@ -40,7 +40,7 @@ def main():
         writer = csv.DictWriter(stream, fieldnames=fields)
         writer.writeheader()
         for record in records:
-            # User-supplied identifiers are display text when imported into a spreadsheet.
+
             label = str(record["object_id"])
             if label.lstrip().startswith(("=", "+", "-", "@")):
                 record["object_id"] = "'" + label

@@ -67,8 +67,8 @@ def require_profile(profile, capture, size):
 
 
 def _pose_diversity(points, grid, size):
-    # Zhang's two constraints per planar homography, in normalized image/board coordinates.
-    # Five independent constraints are necessary to recover the pinhole intrinsic matrix.
+
+
     def constraint(a, b):
         return [a[0]*b[0], a[0]*b[1] + a[1]*b[0], a[1]*b[1],
                 a[2]*b[0] + a[0]*b[2], a[2]*b[1] + a[1]*b[2], a[2]*b[2]]
@@ -292,7 +292,7 @@ def video_frames(path, *, max_frames=5, min_sharpness=45, min_difference=0.07,
             candidates.append((index, ts, sharpness, thumb))
     finally:
         cap.release()
-    # Each time bin contributes its sharpest diverse frame; compare to all previously selected thumbnails.
+
     chosen = []
     if candidates:
         start, end = candidates[0][1], candidates[-1][1]

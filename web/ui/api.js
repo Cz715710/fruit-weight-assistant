@@ -49,7 +49,7 @@ export async function api(url, body) {
   }
 }
 
-// Retry only the interrupted command, preserving both its original body and continuation.
+
 export function createWriter(send = api) {
   let pending = null;
   async function run(command) {

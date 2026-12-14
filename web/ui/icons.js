@@ -1,4 +1,4 @@
-// One local 24px stroke set. No remote fonts, widgets or trackers.
+
 const shapes = {
   search: 'M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 1 1 13 0ZM15.4 15.4 21 21',
   draw: 'M4 16.5 16.8 3.7a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8L7.5 20 3 21l1-4.5ZM14.5 6l3.5 3.5M12 21h9',

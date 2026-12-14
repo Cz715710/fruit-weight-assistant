@@ -58,11 +58,12 @@ MODEL_PACKAGES = {
 
 def _root():
     configured = os.environ.get("FRUIT_MASS_MODELS_ROOT")
-    return Path(configured).expanduser().resolve() if configured else PRODUCT / "models" / "extra"
+    return Path(configured).expanduser().resolve() if configured else PRODUCT.parent.parent / "work"
 
 
 def _python(root):
-    return Path(sys.executable)
+    local = root / "product-runtime" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    return local if local.is_file() else Path(sys.executable)
 
 
 def _artifact_stamp(path):
@@ -223,7 +224,7 @@ def _geometry(photo, scene, *, max_side=None):
         scale = max_side / max(width, height)
         size = max(1, round(width * scale)), max(1, round(height * scale))
         image = image.resize(size, Image.Resampling.LANCZOS)
-        # Apply the same pixel-center transform as the image resize to both geometries.
+
         gain = np.array(size, dtype=float) / (width, height)
         contour = (np.asarray(contour) + 0.5) * gain - 0.5
         line = (((np.asarray(line) + 0.5) * gain) - 0.5).tolist()

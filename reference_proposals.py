@@ -158,14 +158,14 @@ def _trace_rod(image, blocked, center, axis, width, seed_length):
     if len(hull)<3:
         return None
     polygon = cv2.approxPolyDP(hull, max(1, width*.045), True).reshape(-1,2)
-    # An endpoint seen close to the image border may have continued outside it.
+
     margin = max(3, .25*width)
     bounded = all(min(x, y, columns-1-x, height-1-y) > margin for x,y in ends)
     return polygon, np.asarray(ends), bounded and not clipped and all(closed)
 
 
 def _edges_supported(polygon, edge_distance):
-    # A convex hull can bridge different objects. Require image edges on all sides.
+
     for a, b in zip(polygon, np.roll(polygon, -1, axis=0)):
         samples = np.rint(np.linspace(a, b, max(12, int(np.linalg.norm(a - b))))).astype(int)
         if np.mean(edge_distance[samples[:, 1], samples[:, 0]] < 3.0) < .72:
@@ -174,7 +174,7 @@ def _edges_supported(polygon, edge_distance):
 
 
 def _taper_tip(image, end, direction, width):
-    # Follow a narrowing, contrasting segment. Stop when it blends into background.
+
     height, columns = image.shape[:2]
     normal = np.array([-direction[1], direction[0]])
     radius = max(3, int(round(width * .75)))
@@ -231,13 +231,13 @@ def _rod_candidate(image, rods, blocked):
         if tip is not None:
             ends[index] = tip
             hull = cv2.convexHull(np.vstack([hull, tip]).astype(np.int32)).reshape(-1, 2)
-    # Simplify after measuring the extreme ends; do not round a narrow tip away.
+
     polygon = cv2.approxPolyDP(hull, max(1.0, width * .07), True).reshape(-1, 2)
     if len(polygon) < 3:
         return None
     if blocked.any():
-        # A bright reflection underneath fruit can look like a slender barrel.
-        # Discard an uncorroborated fragment if its edge follows the fruit itself.
+
+
         near_fruit = cv2.dilate(blocked, cv2.getStructuringElement(cv2.MORPH_ELLIPSE,
                                 (2 * max(1, round(.20 * width)) + 1,) * 2))
         rim = np.rint(np.concatenate([np.linspace(a, b, max(2, int(np.linalg.norm(b-a))))
@@ -297,7 +297,7 @@ def _rectangle_hint(box, detections, resize, image_shape):
             observed = (other.reshape(2, 2) * resize).reshape(4)
             if name == "键盘":
                 height, width = image_shape[:2]
-                # A detector box on the image boundary can describe a cropped device.
+
                 if min(observed[0], observed[1], width-1-observed[2], height-1-observed[3]) < 3:
                     continue
                 dimensions = np.maximum(1, observed[2:] - observed[:2])
@@ -324,8 +324,8 @@ def _profile_rims(gray, blocked, nominations):
         origin = center = np.array([x, y])
         expected = np.full(len(angles), radius)
         sign = 0
-        # Refine the centre and perspective ellipse, then sample again in a
-        # narrower band. The fitted ellipse only guides the next search.
+
+
         for turn in range(3):
             band = max(3, round(radius * (.115 if turn else .22)))
             shifts = np.arange(-band, band+1)
@@ -341,7 +341,7 @@ def _profile_rims(gray, blocked, nominations):
             supported = valid.any(axis=1)
             if supported.mean() < .93 or not supported.reshape(24, -1).any(axis=1).all():
                 break
-            # Prefer a consistent foreground/background transition over engraving.
+
             score = strength * np.where(radial*sign >= 0, 1, .65)
             score /= 1 + (.36 if turn else .11) * np.abs(shifts)
             best = np.argmax(np.where(valid, score, -1), axis=1)
@@ -363,8 +363,8 @@ def _profile_rims(gray, blocked, nominations):
 
 
 def _circle_boundaries(gray, blocked, region_seeds=()):
-    # Separate texture strokes sometimes touch a coin rim in the raw Canny contour.
-    # A Hough hypothesis only nominates a search area; require edges around the rim.
+
+
     smooth = cv2.medianBlur(gray, 5)
     h, w = gray.shape
     side = min(h, w)
@@ -430,7 +430,7 @@ def _chroma_rim(image, rect):
             not .8*w <= cw <= 1.2*w or not .8*h <= ch <= 1.2*h or
             cv2.pointPolygonTest(contour, (pad+w/2, pad+h/2), False) < 0):
         return None
-    # A painted inset surrounded by another material is not an outer rim.
+
     center = np.array([left+cw/2, top+ch/2])
     outer = np.rint(center + 1.06*(contour[:, 0]-center)).astype(int)
     if np.any(outer < 0) or np.any(outer >= [mask.shape[1], mask.shape[0]]):
@@ -515,8 +515,8 @@ def _shadow_free_rim(image, polygon):
         exterior = np.rint(origin + (points-origin)*1.075).astype(int)
         if np.any(exterior < 0) or np.any(exterior >= [crop.shape[1], crop.shape[0]]):
             continue
-        # A continuous dark band outside this contour suggests an inner
-        # engraving, including on an oblique coin. Retain the original rim.
+
+
         if np.median(delta[exterior[:, 1], exterior[:, 0]]) > .45*inner:
             continue
         line = _observed_diameter(points[good], origin, d2)
@@ -532,7 +532,7 @@ def _adjacent_rims(image, blocked):
         return []
     h, w = blocked.shape
     side = min(h, w)
-    # Chroma separates an object's silhouette from its cast shadow without assuming a hue.
+
     chroma = cv2.cvtColor(image, cv2.COLOR_BGR2LAB)[:, :, 1:].astype(np.float32)
     sample = chroma[::6, ::6][blocked[::6, ::6] == 0]
     if len(sample) < 80:
@@ -550,7 +550,7 @@ def _adjacent_rims(image, blocked):
         if (len(contour) < 36 or min(bw, bh) < max(.057 * side, .72 * size) or size > .55 * side
                 or min(x, y, w-x-bw, h-y-bh) < .12 * size or blocked[y:y+bh, x:x+bw].mean() > .14):
             continue
-        # Leave a margin at the fruit mask for segmentation and antialiasing error.
+
         vertices = contour[:, 0]
         clear = clearance[vertices[:, 1], vertices[:, 0]] > max(3, .07 * size)
         if not .68 <= clear.mean() <= .98:
@@ -572,16 +572,16 @@ def _adjacent_rims(image, blocked):
         xx, yy = exterior.T
         if np.mean(distance[yy, xx] < 18) < .75:
             continue
-        # An inset or a logo has another material around it. At least part
-        # of the candidate must border the same surface as the wider scene.
+
+
         local = image[yy, xx].astype(np.float32)
         pad = size // 2
         nearby = image[max(0, y-pad):y+bh+pad:4, max(0, x-pad):x+bw+pad:4]
         base = np.median(nearby, axis=(0, 1))
         if np.mean(np.linalg.norm(local - base, axis=1) < 38) < .40:
             continue
-        # Pick a near-major diameter from opposite *observed* points. Prefer
-        # ends against the same background to avoid a raised lip's side wall.
+
+
         indices = np.flatnonzero(error < .04)
         if len(indices) < 8:
             continue
@@ -594,8 +594,8 @@ def _adjacent_rims(image, blocked):
         line = np.rint(np.linspace(*ends, int(major) + 2)).astype(int)
         if blocked[line[:, 1], line[:, 0]].any():
             continue
-        # Smooth JPEG speckles at the fruit contact for display only. The
-        # measurement above always uses the original, unfiltered edge pixels.
+
+
         smooth = vertices.astype(np.float32)
         smooth[~clear] = np.mean([np.roll(vertices, n, axis=0)[~clear] for n in range(-3, 4)], axis=0)
         poly = np.rint(cv2.approxPolyDP(smooth, max(1, minor * .014), True)).astype(int).reshape(-1, 2)
@@ -612,8 +612,8 @@ def _round_faces(image, gray, edges, blocked, region_seeds=()):
     contours = list(cv2.findContours(edges, cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE)[-2])
     boundary, profiles = _circle_boundaries(gray, blocked, region_seeds)
     contours.extend(boundary)
-    # Bridge tiny holes in textured rims. Only retain points observed in the
-    # actual image; the closure itself cannot supply missing arcs or endpoints.
+
+
     strong = cv2.Canny(gray, 35, 115)
     closed = cv2.morphologyEx(strong, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
     repaired = []
@@ -653,7 +653,7 @@ def _round_faces(image, gray, edges, blocked, region_seeds=()):
         theta = math.radians(angle)
         frame = np.array([[math.cos(theta), math.sin(theta)], [-math.sin(theta), math.cos(theta)]])
         radii = np.array([d1, d2]) / 2
-        # Reject open arcs, partial disks and irregular objects that merely fit a bounding ellipse.
+
         coords = (contour.reshape(-1, 2) - center) @ frame.T / radii
         radius_error = np.abs(np.linalg.norm(coords, axis=1) - 1)
         if np.percentile(radius_error, 90) > .055:
@@ -669,15 +669,15 @@ def _round_faces(image, gray, edges, blocked, region_seeds=()):
                 outside[:, 1].min() < 0 or outside[:, 1].max() >= h):
             continue
         inner = image[inside[:,1], inside[:,0]].astype(float)
-        # For saturated surfaces rely on the chroma/closed-outline paths.
-        # A coarse gradient alone can turn printed badges into round objects.
+
+
         if index >= len(colour) + len(contours) + len(repaired) and np.median(np.ptp(inner, axis=1)) > 75:
             continue
         delta = inner - image[outside[:,1], outside[:,0]]
         if np.mean(np.linalg.norm(delta, axis=1) > 20) < .75:
             continue
-        # Prefer a closed chromatic silhouette to its shadow. A bridged
-        # candidate is a fallback only, never a replacement for a complete rim.
+
+
         box = _bounds(contour.reshape(-1, 2))
         fallback = index >= len(colour) + len(contours)
         if any((chromatic or fallback) and _overlap(box, other) > .60
@@ -685,7 +685,7 @@ def _round_faces(image, gray, edges, blocked, region_seeds=()):
             continue
         validated.append((box, index < len(colour)))
         axis = int(np.argmax(radii))
-        # Snap diameter ends to the observed boundary, independently of the polygon simplification.
+
         ends = np.array([center - frame[axis]*radii[axis], center + frame[axis]*radii[axis]])
         vertices = contour.reshape(-1, 2)
         ends = np.array([vertices[np.argmin(np.linalg.norm(vertices - end, axis=1))] for end in ends])
@@ -693,8 +693,8 @@ def _round_faces(image, gray, edges, blocked, region_seeds=()):
         rims.append((np.array(center), max(d1,d2), vertices[radius_error < .055], poly, ends))
     results = []
     for center, major, points, poly, ends in rims:
-        # Two touching disks may share a gradient. Do not use that junction
-        # for either diameter, even when it lies along the fitted major axis.
+
+
         for other, width, *_ in rims:
             if .42 * (major+width) < np.linalg.norm(other-center) < .60 * (major+width):
                 points = points[np.linalg.norm(points-other, axis=1) > .63 * width]
@@ -739,7 +739,7 @@ def _key_groups(rectangles):
                 members.add(current)
                 pending.extend(neighbors[current] - members)
         seen.update(members)
-        # A row of buttons alone provides no evidence of a key matrix.
+
         if len(members) >= 4 and sum(len(axes_seen[i]) == 2 for i in members) >= 2:
             groups.append([keys[i] for i in sorted(members)])
     return groups
@@ -767,7 +767,7 @@ def _frame_around_keys(group, edge_image, edge_distance):
             continue
         if not (1.18 < max(width, height) / min(width, height) < 5.5):
             continue
-        # Gaps separate the key faces from a different, enclosing boundary.
+
         if min(cv2.pointPolygonTest(polygon, (float(x), float(y)), True)
                for x, y in faces) < max(2, median_size * .045):
             continue
@@ -809,7 +809,7 @@ def _aligned_edge(edges, gradients, cols, rows, slope):
     scan = np.clip(rows[:, None] + np.arange(-radius, radius + 1), 0, len(edges) - 1)
     ix = (scan, cols[:, None])
     gx, gy = (g[ix] for g in gradients)
-    # Random nearby edges (e.g. wood grain) do not support an extrapolated rim.
+
     parallel = np.abs(gx + slope * gy) <= .55 * np.abs(gy - slope * gx)
     hits = np.any((edges[ix] != 0) & parallel, axis=1)
     end = len(hits) // 5
@@ -861,7 +861,7 @@ def _tray_front(gray, blocked):
         if np.mean(blocked[rows, cols] != 0) > .025 or any(blocked[rows[[0, -1]], cols[[0, -1]]]):
             continue
         coverage = np.mean(distance[rows, cols] <= max(3, .012 * width))
-        # A serving tray should also have exposed, pale material just inside its front rim.
+
         strip_rows = np.maximum(0, rows - max(5, round(.018 * width)))
         clear = blocked[strip_rows, cols] == 0
         if coverage < .80 or clear.sum() < 60 or np.median(gray[strip_rows[clear], cols[clear]]) < 120:
@@ -951,10 +951,10 @@ def propose_references(image, fruit_instances, object_detections=(), *, search_r
         if thickness < max(4, side * .012) or len(points) < length * thickness * .56:
             continue
         quality = length / thickness
-        # An oblique disk can yield a Hough circle on just one end of its
-        # ellipse. A dense MSER region supplies a second centre to probe.
-        # It never supplies the outline: radial gradients and all normal
-        # checks on the observed rim are still required in _round_faces.
+
+
+
+
         if (len(rim_seeds) < 16 and .057 * side < thickness <= length < .38 * side
                 and quality < 1.33 and len(hull) >= 8
                 and .70 <= len(points) / (length * thickness) <= .88
@@ -975,7 +975,7 @@ def propose_references(image, fruit_instances, object_detections=(), *, search_r
                 continue
             rectangles.append((length * thickness, poly, _bounds(poly), quality))
 
-    # Collapse nested extremal regions before pairing disjoint, collinear segments.
+
     distinct = []
     for rod in sorted(rods, key=lambda r: -r["length"] * r["width"]):
         if not any(_overlap(_bounds(rod["hull"]), _bounds(other["hull"])) > .55 for other in distinct):
@@ -988,11 +988,11 @@ def propose_references(image, fruit_instances, object_detections=(), *, search_r
     for _, _, polygon, _, _, metadata in candidates:
         if _isolated_outline(polygon, small, enclosing):
             metadata.update(_whole_outline("round_object", "diameter"))
-    # A partially obscured outline can be adjusted by the user but can never
-    # silently qualify for the nominal dimensions of a complete standard item.
+
+
     for candidate in _adjacent_rims(small, blocked):
-        # A shadow can close an otherwise occluded contour on the grayscale
-        # pass. Keep the observed pigment boundary for that same rim.
+
+
         box = _bounds(candidate[2])
         candidates = [item for item in candidates if _overlap(box, _bounds(item[2])) <= .60]
         candidates.append(candidate)
@@ -1012,7 +1012,7 @@ def propose_references(image, fruit_instances, object_detections=(), *, search_r
     key_faces = set()
     frame_boxes = []
     for group in _key_groups(unique_rects):
-        area, polygon, _, _ = group[0]  # distinct rectangles are sorted by area
+        area, polygon, _, _ = group[0]
         key_faces.update(id(rect) for rect in group)
         top = min(range(4), key=lambda j: polygon[[j, (j + 1) % 4], 1].mean())
         line = polygon[[top, (top + 1) % 4]]
@@ -1029,8 +1029,8 @@ def propose_references(image, fruit_instances, object_detections=(), *, search_r
             frame_boxes.append(_bounds(frame))
             sides = np.linalg.norm(np.roll(frame, -1, axis=0) - frame, axis=1)
             longest = int(np.argmax(sides))
-            # A closed key bank can also be an inset in a larger keyboard or laptop.
-            # Whole-device scale requires agreement with the independent object box.
+
+
             frame_meta = dict(context, part_kind="key_cluster_frame")
             label = "按键区可见边框（请核对实物边缘）"
             if frame_is_keyboard:
@@ -1052,8 +1052,8 @@ def propose_references(image, fruit_instances, object_detections=(), *, search_r
         line = polygon[[long_side, (long_side + 1) % 4]]
         label = _rectangle_hint(box, object_detections, resize, small.shape)
         if label == "键盘":
-            # Without an enclosed repeated key matrix the box does not identify
-            # which internal panel or other rectangular object supplied this edge.
+
+
             label = None
         if not label and (area < side**2 * .035 or aspect < 1.2):
             continue
@@ -1069,7 +1069,7 @@ def propose_references(image, fruit_instances, object_detections=(), *, search_r
         bounds = _bounds(polygon)
         if search_bounds is not None and not _matches_region(bounds, search_bounds):
             continue
-        # A measured key edge and its enclosing frame have different physical dimensions.
+
         if any(not (meta["part_kind"] == "keycap" and prev_kind != "keycap") and
                (_overlap(bounds, box) > .40 or
                 (np.all(bounds[:2] >= box[:2] - 3) and np.all(bounds[2:] <= box[2:] + 3)))
@@ -1082,8 +1082,8 @@ def propose_references(image, fruit_instances, object_detections=(), *, search_r
             native_line = _refine_narrow_tip(image, native_line, native_polygon)
             native_polygon = cv2.convexHull(np.vstack((native_polygon,native_line)).astype(np.int32)).reshape(-1,2)
         elif meta["part_kind"] == "diameter":
-            # Never relocate an endpoint onto a fruit or the junction of
-            # touching disks after those areas were excluded above.
+
+
             x, y, right, bottom = bounds
             margin = max(3, round(.07 * max(right-x, bottom-y)))
             near_fruit = blocked[max(y-margin, 0):bottom+margin+1, max(x-margin, 0):right+margin+1]
@@ -1145,8 +1145,8 @@ def _region_candidates(image, seed, fruit_instances, origin, end, tray=None):
         if (math.dist(*line) < 8 or np.any(geometry < 2) or
                 np.any(geometry > end - origin - 3)):
             continue
-        # Native-resolution occlusion guards against a fruit edge or a covered
-        # segment surviving the proposer's resized, candidate-level checks.
+
+
         visible.fill(0)
         cv2.fillPoly(visible, [polygon], 1)
         if np.count_nonzero(visible & blocked) > .06 * np.count_nonzero(visible):
@@ -1178,11 +1178,11 @@ def recover_visible_span(jpeg, region, edge_line, fruits, label):
             np.any(hint < bounds[0]) or np.any(hint > bounds[1])):
         return None
 
-    # Include extra space so cropping cannot manufacture plausible endpoints.
+
     start = np.maximum(0, np.floor(hint.min(axis=0) - .2 * length).astype(int))
     end = np.minimum(size, np.ceil(hint.max(axis=0) + .2 * length).astype(int))
     patch = gray[start[1]:end[1], start[0]:end[0]]
-    # Keep the sampling grid fixed when the model moves the crop by a few pixels.
+
     smooth = cv2.GaussianBlur(patch, (0, 0), 1.25)
     segments = cv2.createLineSegmentDetector(scale=1.).detect(smooth)[0]
     if segments is None:
@@ -1191,8 +1191,8 @@ def recover_visible_span(jpeg, region, edge_line, fruits, label):
     normal = np.array([-axis[1], axis[0]])
     tolerance = max(4., min(.075 * length, .05 * min(size)))
     lines = segments.reshape(-1, 2, 2) + start
-    # A full-side hint can end at rounded, obscured corners. Only return the
-    # observed straight portion, and only within the indicated object region.
+
+
     lines = lines[np.abs((lines[:, 1] - lines[:, 0]) @ axis) >= .65 * length]
     matches = []
     for line in lines:
@@ -1223,7 +1223,7 @@ def recover_visible_span(jpeg, region, edge_line, fruits, label):
     cv2.fillConvexPoly(area, ribbon, 1)
     if np.any(area & covered):
         return None
-    # No stitching through an obstruction or extrapolating to hidden corners.
+
     samples = np.linspace(*line, math.ceil(math.dist(*line)))
     coords = np.stack((samples - 2 * n, samples + 2 * n)).astype(np.float32)
     sides = cv2.remap(gray, coords, None, cv2.INTER_LINEAR).astype(float)
@@ -1259,7 +1259,7 @@ def recover_reference_region(jpeg: bytes, region: list, fruit_instances, label: 
     if min(extent) < 4 or max(extent) < 8:
         return None
 
-    # Leave room for rounded shapes, isolation checks, and traced rod tips.
+
     padding = max(24, math.ceil(max(extent) * .80))
     origin = np.maximum(0, np.floor(seed[:2]).astype(int) - padding)
     end = np.minimum(canvas, np.ceil(seed[2:]).astype(int) + padding)
@@ -1268,14 +1268,14 @@ def recover_reference_region(jpeg: bytes, region: list, fruit_instances, label: 
         line = np.asarray(tray["measurement_line"])
         if (_matches_region(np.asarray(tray["object_box"]), seed)
                 and np.all(line >= seed[:2]) and np.all(line <= seed[2:])):
-            # Keep the full frame so a tight suggestion cannot change the tray geometry.
+
             origin, end = np.zeros(2, dtype=int), canvas
         else:
             tray = None
     matched = _region_candidates(image, seed, fruit_instances, origin, end, tray)
     if not matched and (np.any(origin > 0) or np.any(end < canvas)):
-        # The size thresholds depend on canvas dimensions. If the crop misses,
-        # try normal full-frame context with the same seed and the same checks.
+
+
         origin = np.zeros(2, dtype=int)
         matched = _region_candidates(image, seed, fruit_instances, origin, canvas)
     if len(matched) != 1:

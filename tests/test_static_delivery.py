@@ -78,7 +78,7 @@ class StaticDeliveryTests(unittest.TestCase):
     def test_resolved_path_must_remain_under_web_root(self):
         outside = self.root.parent / "private.js"
         outside.write_bytes(b"private")
-        # Windows can deny symlink creation, so exercise the resolved destination directly.
+
         with patch.object(Path, "resolve", return_value=outside):
             with self.assertRaises(server.Problem) as error:
                 server.read_web_asset("/ui/link.js")

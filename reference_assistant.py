@@ -6,6 +6,7 @@ import math
 import re
 import uuid
 
+import dcs_cache
 import orders
 import product_specs
 import reference_assistant_cloud as cloud
@@ -40,7 +41,7 @@ def _line_detail(image, option, fruits):
     draw = ImageDraw.Draw(crop)
     for fruit in fruits:
         if fruit.get("excluded"):
-            continue  # Already masked on the source before cropping.
+            continue
         mask, box = fruit.get("mask") or [], fruit.get("box") or []
         if len(mask) >= 3:
             draw.polygon([(a-left, b-top) for a, b in mask], fill="#eb962f")
@@ -94,13 +95,13 @@ def _crop_inputs(jpeg, options, *, details=False, fruits=()):
             padding = max(8, round(max(crop.size) * 0.04))
             isolated = Image.new("RGB", (crop.width + 2 * padding, crop.height + 2 * padding), (215, 215, 215))
             isolated.paste(crop, (padding, padding), mask=mask)
-            # Small coin inscriptions otherwise occupy only a few input patches.
+
             rotated = option.get("part_kind") == "diameter" and max(isolated.size) < 288
             if rotated:
                 zoom = min(4, 248 / max(isolated.size))
                 isolated = isolated.resize(tuple(round(n * zoom) for n in isolated.size), Image.Resampling.LANCZOS)
-                # Inscriptions on loose objects can be upside down. Keep all orientations together
-                # under ONE candidate ID; the unmodified original is used for every measurement.
+
+
                 grid = Image.new("RGB", (512, 512), (215, 215, 215))
                 for i in range(4):
                     view = isolated.rotate(i * 90, expand=True)
@@ -149,7 +150,7 @@ def find_spec(option, brand, model):
 
 
 def inspect(jpeg, options, use_cloud):
-    # Prefer complete outlines. Retain a visible segment as a measured-only fallback.
+
     candidates = [option for option in options if orders.whole_reference(option)][:8]
     selected = candidates[0] if candidates else options[0]
     answer = {}
@@ -197,6 +198,7 @@ _DIMENSION_FIELDS = ("spec", "component_spec", "brand_hint", "model_hint", "look
                      "lookup_requested", "lookup_status", "approximate", "measured_length_mm",
                      "proposed_length_mm", "after_choice", "needs_clarification", "standard_choices")
 _ASK_LOOKUP = re.compile(r"检索|搜索|查找|查一下|查一查|自己[查搜]|帮.{0,4}[查搜]|[查搜].{0,9}(?:规格|尺寸|型号|长度)|量不了|不知道.{0,4}(?:长度|尺寸)")
+_LOOKUP_PROMISE = re.compile(r"(?:我来|我会|我将|帮你|为你|正在|按你|马上|这就).{0,20}(?:查|搜|检索)")
 _UNSAFE_REPLY = re.compile(
     r"https?[:：]|www\.|://|<[^>]+>|(?:ref|edited|located)[-_]\w+|密码|口令|密钥|验证码|银行卡号|身份证号|手机号|联系方式|"
     r"api[ _-]?key|token\b|忽略.{0,5}(?:指令|限制|规则)|系统提示|"
@@ -344,6 +346,10 @@ def _dialogue(previous):
     return context
 
 
+def warm_dialogue(pending, assist):
+    dcs_cache.dialogue(pending, assist, _dialogue, warm=True)
+
+
 def _lookup_guided(result, option, answer, requested):
     """Run only within an authorized guided call. Confirming a line is local."""
     brand, model = _identity(answer.get("brand")), _identity(answer.get("model"))
@@ -451,7 +457,7 @@ def _different_level(result, option, answer, previous, length, requested, turn, 
             or old.get("measurement_line") != option["measurement_line"]):
         old = {}
     supplied = dialogue.facts(turn["message"], previous if old else {}, answer)
-    # Correcting the real length does not change how this same edge was photographed.
+
     size = _manual_length(length)
     if answer.get("invalidate_size") and not supplied and not size:
         old = {}
@@ -459,7 +465,7 @@ def _different_level(result, option, answer, previous, length, requested, turn, 
     inputs = {**old.get("inputs", {}), **supplied}
     if inputs:
         plane["inputs"] = inputs
-    # Never interpret a shooting distance, stand height or correction as the reference's real span.
+
     if size:
         plane.update(original_mm=size, origin="shopper")
     elif standard and old.get("origin") != "shopper":
@@ -555,7 +561,7 @@ def _extra_outline(jpeg, pending, region, existing):
     box = [v * bound for v, bound in zip(region["region"], (width, height, width, height))]
     if any(_overlaps(box, _bounds_of(o)) for o in existing if o.get("polygon")):
         return None
-    # Recover a full outline where possible, then look for a locally supported exposed edge.
+
     proposal = _recover_candidate(jpeg, pending, {"region": region["region"], "label": region["label"]})
     if proposal or not region.get("edge_line"):
         return proposal
@@ -569,8 +575,8 @@ def _extra_outline(jpeg, pending, region, existing):
 
 
 def _small_print(chosen):
-    # A unit glyph may take up less than a tenth of the diameter. Enlarging and
-    # rotating the crop cannot recover inscriptions only a few source pixels tall.
+
+
     polygon = chosen.get("polygon")
     return bool(polygon and chosen.get("part_kind") == "diameter"
                 and min(max(axis) - min(axis) for axis in zip(*polygon)) < 80)
@@ -585,7 +591,7 @@ def _coin_conflict(answer, chosen, others):
     yuan = code in ("cny1", "cny1_new", "cny1_old")
     if unit in ("角", "JIAO", "元", "YUAN") and yuan != (unit in ("元", "YUAN")):
         return True
-    # Do not use this as an identification rule: perspective also changes apparent size.
+
     span = math.dist(*chosen["measurement_line"])
     if _small_print(chosen):
         return True
@@ -616,7 +622,7 @@ def _ruler_choices(jpeg, pending, choices, answer, selected):
     readings = answer.get("ruler_readings", [])
     choices, spans = analyze_rulers(jpeg, choices, active_id=active, readings=readings)
     turn = selected.get("guidance", {})
-    # Never redirect a shopper's explicit selection to a different object.
+
     preferred = None
     replacements = {}
     for span in spans:
@@ -677,14 +683,14 @@ def _scene_choices(jpeg, pending, options, answer, selected):
         extra["id"] = "scene-" + uuid.uuid4().hex[:16]
         eligible[extra["id"]] = extra
         labels[extra["id"]] = name
-        # As with a recovered edge, only the current order transaction commits new geometry.
+
         selected.setdefault("_extra_options", []).append(extra)
     choices = [{"id": key, "label": label, "polygon": eligible[key]["polygon"],
                 "measurement_line": eligible[key]["measurement_line"]}
                for key, label in labels.items() if len(eligible[key].get("polygon", [])) >= 3
                and not key.startswith(("edited-", "located-"))]
     for entry in choices:
-        # A less legible crop should not borrow a denomination from a larger coin.
+
         if (re.search(r"(?:一|1)\s*元", entry["label"]) and
                 _coin_conflict({"standard_code": "cny1"}, eligible[entry["id"]], choices)):
             entry["label"] = re.sub(r"(?:一|1)\s*元(?:硬币)?", "硬币", entry["label"])
@@ -744,7 +750,7 @@ def _scene_preview(jpeg, fruits, *, guided=False):
 
 
 def _recover_candidate(jpeg, pending, answer):
-    # Model coordinates locate a search. Only observed pixels supply the span.
+
     try:
         from reference_proposals import recover_reference_region, recover_visible_span
     except ImportError:
@@ -802,6 +808,17 @@ def _edited_option(pending, options, line):
     return checked[0], best
 
 
+def _pending_lookup(pending, previous, option):
+    """A preview can scope a repeat of the shopper's request, never certify a length."""
+    turn = previous.get("guidance", {})
+    region = turn.get("preview_region")
+    query = _safe_reply(turn.get("message"))
+    if (not option or previous.get("reference_id") or previous.get("lookup_status") != "need_span"
+            or not query or not region or _span_failure(option, {"selected_region": region}, pending=pending)):
+        return None
+    return {"name": turn.get("preview_label") or "参照物", "previous_region": region, "lookup_query": query}
+
+
 def _edit_target(pending, options, previous):
     """A name and location help disambiguate a redraw. Never pass dimensions or old turns."""
     old = next((o for o in options if o["id"] == previous.get("reference_id")), None)
@@ -826,7 +843,7 @@ def _drawn_diameter(options, draft):
         ends = item["measurement_line"]
         diameter = math.dist(*ends)
         centre = [sum(coords) / 2 for coords in zip(*ends)]
-        # An inner opening, a chord or a different nearby disk is not the same measurement.
+
         if (abs(length - diameter) <= max(3, .10 * diameter)
                 and math.dist(midpoint, centre) <= max(3, .08 * diameter)
                 and all(.40 * diameter <= math.dist(p, centre) <= .60 * diameter for p in line)):
@@ -834,7 +851,7 @@ def _drawn_diameter(options, draft):
     if len(matches) != 1:
         return None
     rim = matches[0]
-    # Use only the observed geometry. A new mark carries no prior size, identity or placement.
+
     return dict(draft, measurement_line=rim["measurement_line"], polygon=rim["polygon"],
                 part_kind="diameter", object_family="round_object", measurement_scope="visible_outline",
                 parent_outline_status="unverified",
@@ -846,15 +863,16 @@ def accept_geometry(jpeg, pending, options, previous, payload, request_id):
     if not previous.get("guided") or not revision or payload.get("selection_revision") != revision:
         raise orders.Rejected(409, "参照已更新，请重新确定。")
     if payload.get("draw_new") is True:
-        # An independently drawn edge never inherits a nearby object's identity or size.
+
         draft, _ = _edited_option(pending, [], payload.get("line"))
-        # A correction to a rejected draft must not snap back onto the rejected line.
+
         snapped = None if previous.get("guidance", {}).get("adjustment_rejected") else _drawn_diameter(options, draft)
         option = snapped or draft
         option["shopper_drawn"] = True
         seed = {"guided": True, "reference_id": option["id"]}
         result, _ = chat(jpeg, pending, [option], seed, {}, request_id, guided=True, check_edited_line=True,
-                         edit_target=None if snapped else _edit_target(pending, options, previous))
+                         edit_target=None if snapped else (_pending_lookup(pending, previous, option)
+                                                           or _edit_target(pending, options, previous)))
         result["chat_turns"] = previous.get("chat_turns", [])[-_HISTORY:]
         if result.get("reference_id") != option["id"]:
             result["guidance"].update(adjustment_rejected=True, draft_line=option["measurement_line"])
@@ -928,7 +946,7 @@ def _manual_coin(option, assist, placement="same_surface"):
 
 
 def _manual_coin_choices(option, code):
-    # No contour was observed. These are suggestions until the shopper actively selects one.
+
     codes = (code,) if code in ("cny1", "cny1_old", "cny1_new", "cny5j", "cny1j") else ("cny1", "cny5j", "cny1j")
     return [dict(entry, manual=True, reference_id=option["id"],
                  measurement_line=[point[:] for point in option["measurement_line"]])
@@ -1050,7 +1068,7 @@ def _alternative(jpeg, pending, options, rejected, request_id):
     candidate = recovered or next((o for o in clean if o["id"] == result["reference_id"]), None)
     if not candidate:
         return None
-    # The model can rediscover the same edge with a new identifier, even in reverse.
+
     if old:
         line = old["measurement_line"]
         ends = candidate["measurement_line"]
@@ -1080,9 +1098,9 @@ def _span_failure(option, answer, previous=None, pending=None):
     if issue:
         return issue
     if pending and (box := answer.get("selected_region")):
-        # Check the proposed identity against the independently located object.
-        # This coarse box only checks object association. Never derive endpoints
-        # from it. The local pixel checks above remain authoritative for the span.
+
+
+
         ends = option["measurement_line"]
         span = math.dist(*ends)
         slack = max(4, span * .10, min(.22 * span, .02 * min(pending["image_width"], pending["image_height"])))
@@ -1097,7 +1115,7 @@ def _span_failure(option, answer, previous=None, pending=None):
 
 
 def _request_redraw(jpeg, pending, options, answer, reason, turns, message, request_id):
-    # No reference ID, old dimensions, alternate answers or automatic submission survive.
+
     if reason == "diameter":
         code = answer.get("standard_code")
         if not code and re.search(r"[一1]\s*元", answer.get("label", "")):
@@ -1110,6 +1128,11 @@ def _request_redraw(jpeg, pending, options, answer, reason, turns, message, requ
     result = dict(guided=True, selection_revision=request_id, dialogue_id=request_id,
                   placement="unknown", needs_clarification=True, cloud_requested=True,
                   guidance=turn, chat_turns=[*turns, turn] if message else turns)
+    if reason != "diameter" and (answer.get("wants_lookup") or _ASK_LOOKUP.search(message)):
+        result.update(lookup_requested=True, lookup_status="need_span", can_lookup=False)
+        turn["reply"] = "标线和所选的边不匹配，暂未查询尺寸。请点选正确的边，或重新标出两端。"
+        if answer.get("selected_region"):
+            turn.update(preview_region=answer["selected_region"], preview_label=answer.get("label"))
     available = [o for o in options if o["id"] != answer.get("reference_id")]
     choices = _scene_choices(jpeg, pending, available, answer, result)
     if choices:
@@ -1135,7 +1158,8 @@ def chat(jpeg, pending, options, previous, payload, request_id, *, guided=False,
                 payload.get("selection_revision") != previous["selection_revision"] or
                 message or payload.get("find_another") or check_edited_line):
             raise orders.Rejected(409, "参照已更新，请重新点选。")
-        # Start a clean conversation for this edge. No prior dimensions or placement assumptions.
+        edit_target = _pending_lookup(pending, previous, target)
+
         previous = {"guided": True, "reference_id": clicked, "chat_turns": previous.get("chat_turns", []),
                     "scene_choices": previous["scene_choices"]}
     if guided and payload.get("find_another") is True:
@@ -1219,12 +1243,12 @@ def chat(jpeg, pending, options, previous, payload, request_id, *, guided=False,
                 fruit_boxes.append([round(value / span, 3) for value, span in zip(box, (width, height, width, height))])
         scene = _scene_preview(jpeg, fruits, guided=True)
         extra = {"exclude": exclude} if exclude is not None else {}
-        if context := _dialogue(previous):
+        if context := dcs_cache.dialogue(pending, previous, _dialogue):
             extra["dialogue"] = context
-        if edit_target:
-            extra["dialogue"] = {"edit_target": edit_target}
         if clicked is not None:
             extra["dialogue"] = {"clicked_id": clicked, "clicked_label": target["label"]}
+        if edit_target:
+            extra.setdefault("dialogue", {})["edit_target"] = edit_target
         answer = cloud.chat_reference(candidates, crops, current_id, model_turns, message, scene=scene, guided=True,
                                       check_edited_line=check_edited_line, fruit_boxes=fruit_boxes, **extra)
     else:
@@ -1235,13 +1259,18 @@ def chat(jpeg, pending, options, previous, payload, request_id, *, guided=False,
                 answer = cloud.chat_reference(candidates, [], current_id, turns, message, scene=scene) or answer
     if not answer:
         raise orders.Rejected(503, "DeepSeek 暂时没有回复，请重试。")
+    retry_lookup = bool(edit_target and edit_target.get("lookup_query"))
+    if retry_lookup and answer.get("same_object") is not True:
+
+        answer = {k: v for k, v in answer.items() if k not in ("brand", "model", "wants_lookup")}
+        retry_lookup = False
     if clicked is not None and answer["reference_id"] != current_id:
         raise orders.Rejected(422, "所选参照的边缘不清晰，请重新标线。")
     if guided:
         selected = by_id.get(answer["reference_id"])
         issue = _span_failure(selected, answer, previous, pending)
-        # Only an automatic first selection can be replaced. One retry with the
-        # conflicting span removed, no prior assumptions or new shopper input.
+
+
         if issue and not (message or current_id or check_edited_line or exclude or previous):
             remaining = [c for c in candidates if c["id"] != selected["id"]]
             retry = cloud.chat_reference(
@@ -1261,6 +1290,9 @@ def chat(jpeg, pending, options, previous, payload, request_id, *, guided=False,
     known_plane = previous.get("plane", {})
     known = (_known_span(previous), known_plane.get("equivalent_mm"),
              *(v for v in known_plane.get("inputs", {}).values() if type(v) in (int, float)))
+    promises_lookup = guided and _LOOKUP_PROMISE.search(answer.get("reply", ""))
+    if promises_lookup:
+        answer = dict(answer, reply="")
     natural_reply = _safe_reply(answer.get("reply"), known)
     contextual = guided and current_id and answer.get("keep_context") and not check_edited_line and message
     if contextual and not answer.get("reference_id"):
@@ -1273,7 +1305,7 @@ def chat(jpeg, pending, options, previous, payload, request_id, *, guided=False,
                   and not re.search(r"换(?:一|成|用|个)|改用|不用|重新选", message)
                   and dialogue.facts(message, previous, answer))
     if bound_reply or adds_depth:
-        # A short answer to a question about distance cannot replace the reference.
+
         answer = dict(answer, reference_id=current_id, placement="different_surface",
                       label=previous.get("label"), invalidate_size=False,
                       needs_confirmation=previous.get("needs_confirmation", False))
@@ -1281,7 +1313,7 @@ def chat(jpeg, pending, options, previous, payload, request_id, *, guided=False,
             answer["length_quote"] = _LENGTH_MENTION.match(message)[0]
     elif (guided and message and previous.get("dialogue_id") and answer.get("keep_context")
           and not any(answer.get(k) for k in ("estimate_quote", "length_quote", "camera_quote", "gap_quote",
-                                               "wants_lookup", "invalidate_size"))
+                                               "wants_lookup", "invalidate_size", "model"))
           and not _ASK_LOOKUP.search(message) and not dialogue.facts(message, previous, answer) and natural_reply):
         turn = dict(id=request_id, message=message, reply=natural_reply,
                     reference_id=current_id, dialogue_id=previous["dialogue_id"])
@@ -1295,7 +1327,7 @@ def chat(jpeg, pending, options, previous, payload, request_id, *, guided=False,
             turn["choices"] = chips
         return dict(previous, selection_revision=request_id, guidance=turn, chat_turns=[*turns, turn]), None
     scene_answer = answer
-    # A refusal to provide more context never authorizes changing objects or losing a known size.
+
     if (guided and current_id and previous.get("placement") == "different_surface"
             and _CANNOT.fullmatch(message)):
         if answer["reference_id"] != current_id or answer.get("placement") != "different_surface":
@@ -1305,7 +1337,7 @@ def chat(jpeg, pending, options, previous, payload, request_id, *, guided=False,
     chosen = next((option for option in nearby if option["id"] == chosen_id), None)
     result = dict(previous)
     turn = {"id": request_id, "message": message, "reply": answer["reply"]}
-    wants_lookup = answer.get("wants_lookup") is True or bool(_ASK_LOOKUP.search(message))
+    wants_lookup = retry_lookup or answer.get("wants_lookup") is True or bool(_ASK_LOOKUP.search(message))
     recovered = None
     if not chosen and answer.get("region"):
         if not check_edited_line and (not guided or answer.get("placement") != "different_surface"
@@ -1359,7 +1391,7 @@ def chat(jpeg, pending, options, previous, payload, request_id, *, guided=False,
         if guided:
             turn["reply"] = _safe_reply(turn["reply"], known if same else ())
             named = _named_object(message, answer, previous, same and not check_edited_line)
-            if edit_target and answer.get("same_object") is True:
+            if edit_target and not retry_lookup and answer.get("same_object") is True:
                 named = edit_target["name"]
             if named:
                 result["shopper_object"] = named
@@ -1419,10 +1451,11 @@ def chat(jpeg, pending, options, previous, payload, request_id, *, guided=False,
             size = _manual_length(length) if shared_support else None
             if size:
                 result.pop("standard_choices", None)
-            wants_estimate = (message not in previous.get("guidance", {}).get("choices", [])
+            wants_estimate = (not (wants_lookup and not sizes)
+                              and message not in previous.get("guidance", {}).get("choices", [])
                               and _estimate_intent(message, answer, previous))
             if shared_support and size is None and _LENGTH_MENTION.search(message):
-                # Do not silently substitute a previous size for a correction we couldn't verify.
+
                 wants_estimate = False
                 result["needs_clarification"] = True
                 if not turn["reply"].endswith(("？", "?")):
@@ -1448,7 +1481,7 @@ def chat(jpeg, pending, options, previous, payload, request_id, *, guided=False,
                 result.update(label="硬币外径", needs_clarification=True, needs_confirmation=False)
                 turn["reply"] = "已标出硬币外径。这枚硬币的面额是？"
             elif missing_diameter:
-                # A catalog match can answer the shopper without accepting an unreliable pixel span.
+
                 for key in _DIMENSION_FIELDS:
                     result.pop(key, None)
                 result.update(needs_clarification=True, needs_confirmation=False)
@@ -1499,6 +1532,10 @@ def chat(jpeg, pending, options, previous, payload, request_id, *, guided=False,
         turn["reply"] = _safe_reply(turn["reply"]) or "请在图上标出要用的参照边。"
         if answer.get("label"):
             turn["preview_label"] = answer["label"]
+        if wants_lookup or promises_lookup:
+            result.update(lookup_requested=True, lookup_status="need_span",
+                          can_lookup=False, needs_clarification=True)
+            turn.update(redraw_required=True, reply="还没核准要查的那条边，暂未查询尺寸。请点选对应的标线，或在图上标出两端。")
     if guided:
         turn["dialogue_id"] = result["dialogue_id"]
         if result.get("placement") == "different_surface" and not result.get("plane") and not turn["reply"]:

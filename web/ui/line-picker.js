@@ -2,8 +2,8 @@ import { dragDelta, imagePoint, paint } from './photo.js';
 import { lengthText, moveLine } from './domain.js';
 import { touchLens, pinchView } from './touch.js';
 
-// Work in the original raster, even when the dialog shrinks a portrait photo.
-// Nothing is submitted until the shopper accepts the two endpoints.
+
+
 export function linePicker() {
   const el = (id) => document.getElementById(id);
   const dialog = el('linePicker'),
@@ -112,7 +112,7 @@ export function linePicker() {
     const { dx, dy, distance } = dragDelta(d.origin, p);
     if (d.moved || distance >= d.slop) {
       d.moved = true;
-      // Grab anywhere inside a handle without jumping to the pointer's center.
+
       if (d.before.length === 2)
         points = moveLine(d.before, d.index, dx, dy, canvas.width, canvas.height);
       else points[d.index] = bounded(p.x, p.y);
@@ -205,9 +205,8 @@ export function linePicker() {
       button.append(name, size);
       return button;
     }));
-    submit.textContent = coins.length ? '其他参照或不确定，交给 DeepSeek' : '让 DeepSeek 核对';
-    submit.classList.toggle('primary', !coins.length);
-    submit.classList.toggle('secondary', !!coins.length);
+    el('pickCoinPanel').open = false;
+    submit.textContent = '让 DeepSeek 核对标线';
     dialog.showModal();
     zoom.reset();
     clear();

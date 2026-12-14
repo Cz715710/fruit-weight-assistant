@@ -153,8 +153,8 @@ def _yolos_crop(image, region, pad, engine):
     height, width = image.shape[:2]
     left, top = max(0, x - border), max(0, y - border)
     crop = Image.fromarray(image[top:b + border, left:r + border, ::-1].copy())
-    # Give a tightly cropped studio photo the same context as a wider view,
-    # but never fabricate a continuation of the fruit at a frame boundary.
+
+
     if (r - x) * (b - y) > .75 * width * height:
         import numpy as np
         edge = np.concatenate((image[0], image[-1], image[:, 0], image[:, -1]))
@@ -198,7 +198,7 @@ def detect_strawberries(image, *, directory=None, known=()):
         x, y, r, b = region
         if known and (x == 0 or y == 0 or r == image.shape[1] or b == image.shape[0]) and (
                 max(r-x, b-y) > 2 * min(r-x, b-y)):
-            # An elongated, clipped sliver is poor evidence of another species.
+
             continue
         if not any(d["box"][0] <= (x+r)/2 <= d["box"][2]
                    and d["box"][1] <= (y+b)/2 <= d["box"][3] for d in known):
@@ -210,7 +210,7 @@ def detect_strawberries(image, *, directory=None, known=()):
     missing = []
     close_matches = {}
     for region in regions:
-        # A single connected component may contain multiple touching fruit.
+
         matches = []
         for pad in (.22, .4):
             for item in _yolos_crop(image, region, pad, engine):
@@ -218,8 +218,8 @@ def detect_strawberries(image, *, directory=None, known=()):
                 if item["score"] >= .5 and overlap >= .15:
                     matches.append(item)
                 elif item["score"] >= .4 and overlap >= .85:
-                    # A tight but uncertain local detection may be useful once
-                    # independent berries in this same photo are established.
+
+
                     if region not in close_matches or item["score"] > close_matches[region]["score"]:
                         close_matches[region] = item
             if matches:
@@ -227,24 +227,24 @@ def detect_strawberries(image, *, directory=None, known=()):
         if not matches:
             missing.append(region)
         proposals.extend(matches)
-    # A slightly softer fruit can still be recognised in the context of the group.
-    # Require strong peer evidence and a tight match to the missed component.
+
+
     if missing and any(item["score"] >= .8 for item in proposals):
         left, top, right, bottom = zip(*regions)
         group = (min(left), min(top), max(right), max(bottom))
         for item in _yolos_crop(image, group, .4, engine):
             if any(_iou(item["box"], region) >= .65 for region in missing):
                 proposals.append(item)
-        # Whole-group resizing can make a distant fruit too small. Retry at
-        # neighbour scale only when the model already supports a group.
+
+
         if len(proposals) >= 2:
             for region in missing:
                 if any(_iou(item["box"], region) >= .65 for item in proposals):
                     continue
                 proposals.extend(item for item in _yolos_crop(image, region, .6, engine)
                                  if item["score"] >= .5 and _iou(item["box"], region) >= .65)
-        # Count distinct, confident neighbours only. Repeated boxes on one
-        # strawberry and other tentative recoveries cannot establish a group.
+
+
         strongest = max(proposals, key=lambda item: item["score"])
         if any(item["score"] >= .5 and _iou(item["box"], strongest["box"]) < .15 for item in proposals):
             for region in missing:

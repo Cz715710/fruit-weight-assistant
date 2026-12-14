@@ -1,4 +1,4 @@
-/* Local Canvas viewers. Geometry is expressed in millimetres unless the point cloud declares otherwise. */
+
 (() => {
   'use strict';
   const TAU = Math.PI * 2;
@@ -12,7 +12,7 @@
   const names = {revolved: '轮廓旋转近似', ellipsoid: '三轴椭球近似'};
 
   function moments(points) {
-    // Integrate over polygon area, not the distribution of the sampled boundary vertices.
+
     let area2 = 0, sx = 0, sy = 0, xx = 0, yy = 0, xy = 0;
     const [ox, oy] = points[0];
     for (let i = 0; i < points.length; i++) {
@@ -129,8 +129,8 @@
       rgb:instance.label === 'orange' || order?.species === 'orange' ? [192,121,59] : [108,147,103]};
   }
 
-  // Size each point's paint footprint once, in the camera frame. Neighbours
-  // must be close in the source photo, not just overlap after a rotation.
+
+
   function splatRadii(vertices, pixels, visible) {
     if (!Array.isArray(pixels) || pixels.length !== vertices.length || vertices.length > 1500 ||
         !finite(visible) || visible < vertices.length ||
@@ -152,7 +152,7 @@
         local[j].push(r);
       }
     }
-    // A single stray point or a sudden depth step cannot enlarge a sample.
+
     return local.map(row => row.length < 3 ? 0 : row.sort((a,b)=>a-b)[Math.floor(row.length/2)]);
   }
 
@@ -161,7 +161,7 @@
     const vertices = [], colors = [];
     const unit = surface.unit || surface.units;
     const meters = unit === 'm';
-    // Depth estimates arrive in OpenCV camera coordinates. Convert y/z into a right-handed viewer frame.
+
     const scale = meters ? 1000 : 1;
     for (let i = 0; i < surface.points.length; i++) {
       const p = surface.points[i];
@@ -215,8 +215,8 @@
         const p=screen[i]; ctx.fillStyle='rgb('+data.colors[i].join(',')+')';
         const radius = data.radii?.[i];
         if (positive(radius)) {
-          // Paint one round footprint per sample. Do not generate vertices,
-          // connect distant surfaces, or infer a hidden back side.
+
+
           ctx.beginPath();
           ctx.arc(p[0],p[1],clamp(radius*scale,1,7),0,TAU);
           ctx.fill();
@@ -351,7 +351,7 @@
   if (typeof module!=='undefined' && module.exports) module.exports=api;
   if (typeof window!=='undefined') {
     window.FruitMeshPreview=api;
-    // Shared listeners only reference canvases currently attached to the document.
+
     function refresh() {
       window.requestAnimationFrame(()=>document.querySelectorAll('canvas[data-fruit-surface]').forEach(c=>viewers.get(c)?.draw()));
     }

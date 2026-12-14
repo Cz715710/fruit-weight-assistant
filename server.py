@@ -13,13 +13,14 @@ import sqlite3
 import struct
 import threading
 import uuid
-from contextlib import closing
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+from fruit_storage import StorageError, StorageUnavailable, begin_write, configured_database, init_db, session
 from workspace_read import load_asset, order_summaries
+import dcs_cache
 import mass_router
 import orders
 import reference_assistant
@@ -80,7 +81,7 @@ def jpeg_data(value):
         raise Problem(400, "照片 Base64 编码无效")
     expect(len(data) <= MAX_IMAGE, "每张照片最多 5 MiB", 413)
     expect(data.startswith(b"\xff\xd8") and data.endswith(b"\xff\xd9"), "JPEG 文件头或文件尾无效")
-    # Read the frame size through marker segments before the first scan.
+
     pos = 2
     while pos + 4 < len(data) and data[pos] == 0xff:
         pos += 1
@@ -200,7 +201,7 @@ def mutate(db, action, task_id, payload, config):
     scope = task_id or "create"
     digest = hashlib.sha256(json.dumps([action, payload], sort_keys=True,
                                        separators=(",", ":")).encode()).hexdigest()
-    db.execute("BEGIN IMMEDIATE")
+    begin_write(db, scope, request_id)
     if request_id is not None:
         replay = db.execute("SELECT digest, result FROM requests WHERE scope=? AND rid=?",
                             (scope, request_id)).fetchone()
@@ -319,7 +320,8 @@ def query_order_specs(db, order, payload):
             continue
         document = {"document_id": digest[:32], "kind": "reference_detail", "created_at": stamp(),
                     "width": width, "height": height, "sha256": digest, "geometry_use": "identity_only"}
-        db.execute("INSERT OR IGNORE INTO order_documents(order_id,id,jpeg,meta) VALUES (?,?,?,?)",
+        db.execute("INSERT INTO order_documents(order_id,id,jpeg,meta) VALUES (?,?,?,?) "
+                   "ON CONFLICT (order_id,id) DO NOTHING",
                    (order["id"], document["document_id"], detail_image, pack(document)))
         documents[digest] = document
     result.update(photo_clues=clues, identity_conflicts=identity.get("conflicts", []), visual_search=gallery,
@@ -548,8 +550,8 @@ def current_mass_route(db, order):
     route = order.get("mass_route") or {}
     if route.get("policy_version") != mass_router.POLICY_VERSION:
         return None
-    # The user can keep the first result while reviewing a side photo.
-    # Only validate the existing first-view binding here. Do not start a new run.
+
+
     if order.get("status") == "need_alignment" or orders._pending_reference(order).get("stage") == "side":
         order = dict(order, status="awaiting_choice")
     try:
@@ -611,8 +613,8 @@ def replay_order_request(db, action, scope, request_id, digest):
 
 
 def resume_order_write(db, order_id, before, scope, request_id, digest, action="capture"):
-    # Long detection runs without a write transaction. Recheck the snapshot before storing.
-    db.execute("BEGIN IMMEDIATE")
+
+    begin_write(db, scope, request_id)
     replay = replay_order_request(db, action, scope, request_id, digest)
     if replay is None:
         current = db.execute("SELECT state FROM orders WHERE id=?", (order_id,)).fetchone()
@@ -638,7 +640,7 @@ def confirm_drawn_coin(pending, previous, payload, request_id):
     spec = next((s for s in manual_coin_sizes() if s["code"] == payload.get("standard_code")), None)
     expect(not set(payload) - allowed and spec and payload.get("draw_new") is True
            and payload.get("same_plane") is True, "请核对硬币规格，确认水果与硬币放在同一平面。", 422)
-    # Preserve both endpoints. A manually stated diameter is not a verified outline.
+
     option, _ = reference_assistant._edited_option(pending, [], payload.get("line"))
     option.update(label=spec["label"], axis_label="手标硬币直径", shopper_drawn=True)
     turn = dict(id=request_id, message=spec["label"] + "，与水果同一平面",
@@ -725,9 +727,6 @@ def update_reference_assist(db, order, before, scope, request_id, digest, payloa
         raise Problem(error.status, str(error), error.data) from error
     finally:
         REFERENCE_ASSIST_SLOTS.release()
-    replay = resume_order_write(db, order["id"], before, scope, request_id, digest, "reference-assist")
-    if replay is not None:
-        return replay
     if guided:
         expect(orders.current_reference_input(pending), "识别模型已更新，请重新识别照片。", 409)
         assist.update(reference_input_version=orders.REFERENCE_INPUT_VERSION, capture_token=pending["capture_token"])
@@ -737,6 +736,10 @@ def update_reference_assist(db, order, before, scope, request_id, digest, payloa
         if previous.get("scene_choices") and not assist.get("scene_choices"):
             assist["scene_choices"] = previous["scene_choices"]
         pending["reference_options"] = reference_assistant.current_options(candidates, assist.get("reference_id"))
+        reference_assistant.warm_dialogue(pending, assist)
+    replay = resume_order_write(db, order["id"], before, scope, request_id, digest, "reference-assist")
+    if replay is not None:
+        return replay
     if assist != stored_assist or recovered:
         if stored_assist.get("approximate") != assist.get("approximate"):
             order.pop("mass_route", None)
@@ -754,11 +757,14 @@ def update_mass_route(db, order, before, scope, request_id, digest):
     scene, jpeg, image_id, fingerprint = mass_route_inputs(db, order)
     prior = order.get("mass_route") or {}
     if prior.get("status") != "estimated" or not matches_mass_route(prior, image_id, fingerprint):
-        # Do not hold the SQLite write lock during network and CPU inference.
+
         db.commit()
         expect(MASS_ROUTE_SLOT.acquire(blocking=False), "模型正在处理另一单，请稍后重试。", 429)
         try:
-            route = mass_router.run_pair(scene, jpeg)
+            route = dcs_cache.mass_pair(
+                order["id"], fingerprint, lambda: mass_router.run_pair(scene, jpeg),
+                current_binding=lambda: mass_router.binding(scene, image_id),
+            )
         finally:
             MASS_ROUTE_SLOT.release()
         replay = resume_order_write(db, order["id"], before, scope, request_id, digest, "mass-route")
@@ -786,7 +792,7 @@ def mutate_order(db, action, order_id, payload, server):
     scope = "order:" + order_id if order_id else "order-create"
     digest = hashlib.sha256(json.dumps([action, payload], sort_keys=True,
                                        separators=(",", ":")).encode()).hexdigest()
-    db.execute("BEGIN IMMEDIATE")
+    begin_write(db, scope, request_id)
     replay = replay_order_request(db, action, scope, request_id, digest)
     if replay is not None:
         return replay
@@ -814,7 +820,7 @@ def mutate_order(db, action, order_id, payload, server):
             expect(set(payload) == {"request_id"}, "双模型估重只接受 request_id，使用已保存的首图。", 422)
             return update_mass_route(db, order, row[0], scope, request_id, digest)
         if action == "close" and current_mass_route(db, order) is None:
-            # Saving the first view must not silently switch a stale pair to geometry.
+
             lost_first_pair = ("expect_side_capture_token" in payload
                                and (order.get("mass_route") or {}).get("status") == "estimated")
             expect(payload.get("mass_route_token") is None and not lost_first_pair,
@@ -855,8 +861,8 @@ def mutate_order(db, action, order_id, payload, server):
             image_meta = {"image_id": image_id, "width": width, "height": height,
                           "orientation": orientation, "view": stage}
             def analyze(image, image_width, image_height, body):
-                return vision.analyze(image, image_width, image_height, body,
-                                      server.order_catalog, server.order_config)
+                return dcs_cache.analyze(order_id, image, image_width, image_height, body,
+                                         server.order_catalog, server.order_config)
             independent_inference = payload.get("analysis") == "auto"
             reference_vision_signature = vision.reference_runtime_signature() if independent_inference else None
             if independent_inference:
@@ -872,7 +878,8 @@ def mutate_order(db, action, order_id, payload, server):
                     if replay is not None:
                         return replay
                 seq = image_index
-                db.execute("INSERT OR REPLACE INTO order_images(order_id, seq, jpeg) VALUES (?,?,?)",
+                db.execute("INSERT INTO order_images(order_id, seq, jpeg) VALUES (?,?,?) "
+                           "ON CONFLICT (order_id,seq) DO UPDATE SET jpeg=excluded.jpeg",
                            (order_id, seq, data))
                 order["status"] = exc.persist_state
                 order["message"] = str(exc)
@@ -926,7 +933,8 @@ def mutate_order(db, action, order_id, payload, server):
                 replay = resume_order_write(db, order_id, row[0], scope, request_id, digest)
                 if replay is not None:
                     return replay
-            db.execute("INSERT OR REPLACE INTO order_images(order_id, seq, jpeg) VALUES (?,?,?)",
+            db.execute("INSERT INTO order_images(order_id, seq, jpeg) VALUES (?,?,?) "
+                       "ON CONFLICT (order_id,seq) DO UPDATE SET jpeg=excluded.jpeg",
                        (order_id, seq, data))
             refresh_order_view(order, order["observations"][-1], image_meta)
         elif action == "select-fruit":
@@ -937,7 +945,7 @@ def mutate_order(db, action, order_id, payload, server):
                                    (order_id,)).fetchone()
                 expect(saved, "找不到当前照片，请重新拍摄。", 409)
                 image = saved[0]
-            # Scene advice may involve an inference request. Keep the write lock short.
+
             db.commit()
             try:
                 order, _ = orders.apply_action(order, action, payload, image=image)
@@ -969,25 +977,6 @@ def mutate_order(db, action, order_id, payload, server):
         db.execute("INSERT INTO requests(scope,rid,digest,result) VALUES(?,?,?,?)",
                    (scope, request_id, digest, pack(order)))
     return order, (201 if action == "create" else 200)
-
-
-def init_db(path):
-    with closing(sqlite3.connect(str(path))) as db:
-        db.executescript("""
-          PRAGMA journal_mode=WAL;
-          CREATE TABLE IF NOT EXISTS tasks(id TEXT PRIMARY KEY, state TEXT NOT NULL, config TEXT NOT NULL);
-          CREATE TABLE IF NOT EXISTS images(task_id TEXT NOT NULL REFERENCES tasks(id),
-            seq INTEGER NOT NULL, jpeg BLOB NOT NULL, PRIMARY KEY(task_id,seq));
-          CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY, state TEXT NOT NULL, config TEXT NOT NULL);
-          CREATE TABLE IF NOT EXISTS order_images(order_id TEXT NOT NULL REFERENCES orders(id),
-            seq INTEGER NOT NULL, jpeg BLOB NOT NULL, PRIMARY KEY(order_id,seq));
-          CREATE TABLE IF NOT EXISTS order_documents(order_id TEXT NOT NULL REFERENCES orders(id),
-            id TEXT NOT NULL, jpeg BLOB NOT NULL, meta TEXT NOT NULL, PRIMARY KEY(order_id,id));
-          CREATE TABLE IF NOT EXISTS order_audio(order_id TEXT NOT NULL REFERENCES orders(id),
-            id TEXT NOT NULL, wav BLOB NOT NULL, PRIMARY KEY(order_id,id));
-          CREATE TABLE IF NOT EXISTS requests(scope TEXT NOT NULL, rid TEXT NOT NULL, digest TEXT NOT NULL,
-            result TEXT NOT NULL, PRIMARY KEY(scope,rid));
-        """)
 
 
 def read_web_asset(path):
@@ -1023,7 +1012,7 @@ class API(BaseHTTPRequestHandler):
             if not writing and path != "/api" and not path.startswith("/api/"):
                 data, mime = read_web_asset(path)
                 return self.reply(200, data, mime)
-            with closing(sqlite3.connect(str(self.server.database), timeout=15)) as db, db:
+            with session(self.server.database) as db:
                 if writing:
                     self.handle_write(db, path)
                 else:
@@ -1036,6 +1025,11 @@ class API(BaseHTTPRequestHandler):
             return
         except (ValueError, RecursionError):
             self.reply(400, {"error": "请求参数无效，请检查输入"})
+        except StorageUnavailable:
+            self.reply(503, {"error": "数据库暂不可用，请用原提交重试。", "retryable": True})
+        except StorageError as exc:
+            self.log_error("%s", exc)
+            self.reply(500, {"error": "存储请求未完成，请检查数据库配置。"})
         except sqlite3.OperationalError as exc:
             if (getattr(exc, "sqlite_errorcode", 0) & 255) in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
                 self.reply(503, {"error": "本机存储暂忙，可重试原提交。", "retryable": True})
@@ -1091,7 +1085,7 @@ class API(BaseHTTPRequestHandler):
             result, code = extract_order_reference_clues(db, target_id, payload), 200
         else:
             result, code = mutate_order(db, action, target_id, payload, self.server)
-        db.commit()  # Commit before any success response is sent.
+        db.commit()
         self.reply(code, result)
 
     def handle_read(self, db, path):
@@ -1185,10 +1179,13 @@ def main():
     if directory == WEB or WEB in directory.parents:
         parser.error("数据目录必须位于 web 静态目录之外")
     directory.mkdir(parents=True, exist_ok=True)
-    database = directory / "fruit.sqlite3"
     config = load_config(str(args.model) if args.model else None)
     context = orders.load_context(args.references, args.densities, args.templates, args.vision_python)
-    init_db(database)
+    try:
+        database = configured_database(directory / "fruit.sqlite3")
+        init_db(database)
+    except StorageError as exc:
+        parser.error(str(exc))
     with ThreadingHTTPServer((args.host, args.port), API) as server:
         server.database, server.config = database, config
         server.public_origin = args.public_origin

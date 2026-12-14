@@ -275,7 +275,7 @@ def make_order(payload, context):
 
 
 def _use_strawberry_model(order):
-    # Preserve the order's model provenance without inventing a density or third axis.
+
     spec = order["spec"]
     order["max_followups"] = 0
     spec["density_selection"]["basis"] = "size_mass_regression"
@@ -783,7 +783,7 @@ def _estimate_normalized(normalized, spec, density, density_value, config, stage
             factor += config["occlusion_uncertainty"]
         margin = selected["weight_g"] * factor
         if strawberry:
-            # Round outwards. A side photo does not reduce a projected-axis model's margin.
+
             margin = math.ceil(margin * 100) / 100
         reducible = 0.0 if strawberry else margin
         ambiguity = spread + margin
@@ -1085,7 +1085,7 @@ def capture(order, payload, image, width, height, analyze):
                     and len(details.get("detected_instances") or []) > 1):
                 message = "请选择本次要估重的水果。"
                 details["fruit_selection_required"] = True
-                # Build scene advice only after the subjects have been selected.
+
                 if smart_first:
                     details["cloud_scene_vision"] = allow_image
             elif smart_first:
@@ -1335,7 +1335,7 @@ def select_fruit(order, payload, image=None):
     except ValueError as error:
         raise Rejected(422, str(error)) from error
     message = "已选中 {} 颗水果，接下来核对参照。".format(len(selected))
-    # Keep unselected fruit out of reference searches, never in the mass inputs.
+
     kept = {item["instance_id"] for item in selected}
     excluded = [{key: item[key] for key in ("box", "mask") if item.get(key)}
                 for item in observation["detected_instances"] if item.get("instance_id") not in kept]
@@ -1541,8 +1541,8 @@ def close_order(order, payload):
     estimate = order.get("draft")
     if not estimate:
         raise Rejected(409, "没有可锁定的整单结果")
-    # The keep-first action is valid only while the same side photo is pending.
-    # Old clients without preconditions still use the original close protocol.
+
+
     guarded = any(key in payload for key in ("expected_updated_at", "expected_prediction_g", "expect_side_capture_token"))
     if "expect_side_capture_token" in payload:
         side_token = payload["expect_side_capture_token"]

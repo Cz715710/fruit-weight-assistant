@@ -1,4 +1,4 @@
-/* Shared controls. Theme values live in design-system/tokens.json. */
+
 :root {
   --ink: var(--fruit-color-ink);
   --muted: var(--fruit-color-muted);

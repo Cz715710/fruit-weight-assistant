@@ -90,8 +90,8 @@ def build_cloud(rgb, polygon_mask, points, valid_mask):
     count = len(x)
     if count < MIN_PIXELS or count < .60 * instance_n:
         raise ValueError("选区内有效深度点太少，请移除遮挡并重拍。")
-    # Inspect variation before any normalization. A planar constant-depth output
-    # cannot support this fruit relief display even if every pixel passed the mask.
+
+
     xyz = points[y, x].astype(np.float64)
     lo, hi = np.percentile(xyz, [2, 98], axis=0)
     spans = hi - lo
@@ -117,7 +117,7 @@ def build_cloud(rgb, polygon_mask, points, valid_mask):
 
 @functools.lru_cache(maxsize=1)
 def _load_local_model(path, mtime_ns, size):
-    # Called under the inference lock. Stat fields also invalidate the cached model on replacement.
+
     from moge_visible_geometry import CHECKPOINT_SHA, _hash
     if _hash(path) != CHECKPOINT_SHA:
         raise ValueError("本地 MoGe-2 权重与已核实版本不符。")

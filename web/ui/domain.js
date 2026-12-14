@@ -1,7 +1,7 @@
-// Pure domain rules. Rendering and transport deliberately have no authority to select references.
+
 export const latest = (order) => order?.observations?.at(-1);
 export const saved = (order) => ['locked', 'verified'].includes(order?.status);
-// Detector IDs keep their original photo number when the shopper chooses a subset.
+
 export function fruitNumber(item, index) {
   const match = /^i([1-9]\d?)$/.exec(item.instance_id ?? item.id ?? '');
   return match ? Number(match[1]) : index + 1;
@@ -27,8 +27,8 @@ export const fruit = (order) =>
 export const number = (n) =>
   Number.isFinite(n) ? n.toLocaleString('zh-CN', { maximumFractionDigits: 2 }) : '—';
 export const lengthText = (mm) => (Number.isFinite(mm) && mm > 0 ? number(mm) + ' mm' : '');
-// Preserve the original physical dimension on every image. The equivalent
-// length is only a derived input for the estimator.
+
+
 export function referenceLength(ref) {
   const plane = ref?.plane;
   return plane?.confirmed && plane.original_mm > 0 ? plane.original_mm : ref?.length_mm;
@@ -98,7 +98,7 @@ export function currentCapture(order, config) {
     ? obs
     : null;
 }
-// A declined line is editable geometry only. Never make it a candidate or attach a size.
+
 function draftForCapture(assist, obs) {
   const turn = assist.guidance;
   const line = turn?.draft_line;
@@ -112,13 +112,13 @@ function draftForCapture(assist, obs) {
 export function lineSubmission(line, draft) {
   if (!line || Math.hypot(line[0][0] - line[1][0], line[0][1] - line[1][1]) < 8) return null;
   if (!draft) return { line };
-  // Moving a handle back to its starting point, or swapping handles, isn't a correction.
+
   const same = ([x, y], p) => x === p[0] && y === p[1];
   if ([0, 1].some((i) => same(line[0], draft[i]) && same(line[1], draft[1 - i]))) return null;
   return { line, draw_new: true };
 }
-// A stored dialogue may name a round object while its unconfirmed candidate
-// is just a narrow strip along an edge. Never infer a replacement dimension.
+
+
 export function diameterOnStraightEdge(assist, item) {
   if (!assist?.needs_confirmation || assist.source !== 'deepseek' ||
       !/(?:硬币|直径|外径|[一1五5]\s*[元角])$/.test(assist.label?.trim() || '') ||
@@ -126,7 +126,7 @@ export function diameterOnStraightEdge(assist, item) {
       item.polygon?.length !== 4 || item.measurement_line?.length !== 2) return false;
   const [[x, y], [u, v]] = item.measurement_line;
   const dx = u - x, dy = v - y, squared = dx * dx + dy * dy;
-  // Signed distances normal to the line, in units of line length.
+
   return squared > 0 && item.polygon.every(([a, b]) =>
     Math.abs(dx * (b - y) - dy * (a - x)) < .06 * squared);
 }
@@ -187,7 +187,7 @@ export function guidance(order, config) {
         : null,
   };
 }
-// A past assistant message, a reload or a spoken draft must never start a measurement.
+
 export function estimateFromTurn(order, config, message) {
   if (!message?.trim()) return false;
   const { assist, length, plane } = guidance(order, config);
@@ -213,8 +213,8 @@ export function referenceRequest(order, config, restoredRevision) {
           : { auto_spec: true, confirmed_spec: true }),
   };
 }
-// A circle seen obliquely projects to an ellipse. This is a framing hint only.
-// No focal length or camera pose is assumed, and the measured scale stays intact.
+
+
 export function scaleHint(reference, items) {
   const rim = reference?.polygon;
   const line = reference?.measurement_line;
@@ -234,7 +234,7 @@ export function scaleHint(reference, items) {
     const [l, t, r, b] = box;
     return Math.hypot(l + r - x - u, t + b - y - v) > 2 * Math.max(r - l, b - t);
   });
-  return distant ? '圆形参照看起来偏扁，离水果也较远。把它挪到水果旁边，从正上方拍，尽量让外圈呈圆形。' : '';
+  return distant ? '把参照物放在水果旁，从正上方拍。' : '';
 }
 
 export function repeatEstimate(records) {
@@ -256,23 +256,30 @@ export function repeatEstimate(records) {
 function needsWeightCheck(order, weight) {
   const pair = saved(order) ? order.locked_evidence?.mass_route : order.mass_route;
   const values = pair?.models?.map(m => m.prediction_g);
-  // This flags disagreement only. It is not a calibrated margin of error.
+
   return pair?.status === 'estimated' && pair.prediction_g === weight && weight > 0 &&
     values?.length === 2 && values.every(Number.isFinite) &&
     Math.abs(values[0] - values[1]) >= 0.25 * weight;
 }
 
 export function measurementNotes(order, weight) {
+  if (order.status === 'verified' && Number.isFinite(order.truth_g)) return '';
   const notes = [];
-  const last = latest(order);
-  if (last?.accepted === false && last.stage === 'side' && order.draft?.stage === 'first')
-    notes.push('侧面照未参与估重，保留首图结果。');
-  if (last?.stage === 'oblique') notes.push('斜角照仅供核对，重量未变。');
-  if (needsWeightCheck(order, weight)) notes.push('本次估重可能有偏差，建议用秤复核。');
-  if (order.draft?.stage === 'first') {
-    const hint = scaleHint(firstReference(order), order.draft.instances);
-    if (hint) notes.push(hint);
+  if (!saved(order)) {
+    const last = latest(order);
+    if (last?.accepted === false && last.stage === 'side' && order.draft?.stage === 'first')
+      notes.push('侧面照未采用，仍按首图估重。');
+    if (last?.stage === 'oblique') notes.push('斜角照仅供核对，重量未变。');
+    if (order.draft?.stage === 'first') {
+      const hint = scaleHint(firstReference(order), order.draft.instances);
+      if (hint) notes.push(hint);
+    }
   }
+  const review = isStrawberry(order)
+    ? order.draft?.outside_training_range ||
+      order.draft?.instances?.some(row => row.shapes?.strawberry_power?.outside_training_range)
+    : needsWeightCheck(order, weight);
+  if (review) notes.push('本次估重可能有偏差，建议用秤复核。');
   return notes.join(' ');
 }
 
@@ -312,7 +319,7 @@ export function result(order, config) {
       ref.reference_vision_signature !== config.reference_vision_signature)
   )
     return { blocked: true };
-  // The berry fit returns its own mass directly. A generic mass route cannot override it.
+
   if (isStrawberry(order)) return { weight: order.draft.prediction_g };
   const route = order.mass_route;
   if (route?.status === 'interval_unresolved') return { blocked: true };

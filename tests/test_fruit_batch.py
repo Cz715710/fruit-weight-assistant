@@ -144,7 +144,7 @@ class FruitBatchTests(unittest.TestCase):
 
     @unittest.skipUnless(os.getenv("FRUIT_BATCH_FIXTURES"), "optional local fixture manifest")
     def test_local_full_size_and_upload(self):
-        # JSON array of [relative path, expected species, expected count].
+
         manifest = Path(os.environ["FRUIT_BATCH_FIXTURES"])
         for path, species, count in json.loads(manifest.read_text(encoding="utf-8")):
             raw = (manifest.parent / path).read_bytes()

@@ -1,4 +1,4 @@
-/* The same photograph stage stays in place through capture, reference and result. */
+
 .wrap {
   width: min(1200px, 90%);
   margin-inline: auto;
@@ -352,7 +352,6 @@
   align-self: center;
   padding-block: 30px;
 }
-#working p,
 #retake p,
 #info,
 #reply,
@@ -597,11 +596,11 @@
 #checkPick {
   margin-top: 0;
 }
-#linePicker:has(#pickCoinPanel:not([hidden])) #pickCanvas {
+#linePicker:has(#pickCoinPanel[open]) #pickCanvas {
   max-height: max(155px, calc(94dvh - 364px));
 }
-#pickCoinPanel { margin-bottom: 14px; }
-#coinPrompt { font-size: var(--fruit-font-small); color: var(--ink); margin: 0 0 8px; }
+#pickCoinPanel { margin-bottom: 10px; }
+#pickCoinPanel summary { font-size: .88rem; color: var(--green); min-height: 42px; display: flex; }
 #pickCoins { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 #pickCoins button {
   display: grid;
@@ -620,7 +619,7 @@
   #pickCoins { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #pickCoins button { display: flex; align-items: center; gap: 6px; min-height: 46px; flex-wrap: wrap; }
   #pickCoins button strong { font-size: .92rem; }
-  #linePicker:has(#pickCoinPanel:not([hidden])) #pickCanvas { max-height: max(155px, calc(94dvh - 410px)); }
+  #linePicker:has(#pickCoinPanel[open]) #pickCanvas { max-height: max(155px, calc(94dvh - 410px)); }
   #linePicker #checkPick { font-size: var(--fruit-font-small); padding-inline: 5px; }
 }
 #clearPick {
@@ -1257,7 +1256,7 @@
   }
 }
 
-/* Voice controls share the existing heading rows and leave the send action separate. */
+
 .voice-heading {
   display: flex;
   align-items: center;

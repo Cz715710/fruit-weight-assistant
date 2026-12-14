@@ -52,10 +52,9 @@ export function screen(name, order, step = 0) {
   );
   $('surfaces').hidden = true;
 }
-export function working(order, title, step = 0, description = '') {
+export function working(order, title, step = 0) {
   screen('working', order, step);
   $('working').querySelector('h1').textContent = title;
-  $('working').querySelector('p').textContent = description;
 }
 function referenceChoices(assist, item, edited, redraw) {
   const visible = !$('assistant').hidden && !edited;
@@ -74,7 +73,7 @@ function referenceChoices(assist, item, edited, redraw) {
 
   const edge = $('edgeChoices');
   edge.hidden = $('confirmEdge').hidden && !redraw;
-  // Reuse the controls and handlers when moving actions next to the question.
+
   const tools = $('referenceTools');
   for (const [button, host] of [
     [$('drawReference'), redraw ? edge : tools],
@@ -162,7 +161,7 @@ export function showReference(order, { assist, item, length, plane, originalLeng
   }
   const turns = assist?.chat_turns || [];
   const last = turns.at(-1);
-  // Read-only adaptation of an older saved page. Never replay a lookup or infer a dimension.
+
   const pendingLookup =
     item &&
     !assist?.dialogue_id &&
@@ -182,7 +181,7 @@ export function showReference(order, { assist, item, length, plane, originalLeng
   } else if (redraw && conflict) {
     editReply = '标线沿着直边，和直径对不上。请穿过圆心，标出两侧外缘。';
   } else if (draftLine) {
-    editReply = item ? '已恢复之前的标线，请核对。' : '可以重新标线，或选择其他参照物。';
+    editReply = item ? '请核对标线。' : '可以重新标线，或选择其他参照物。';
   }
   $('reply').textContent =
     editReply || reply ||
@@ -203,7 +202,7 @@ export function showReference(order, { assist, item, length, plane, originalLeng
       : plane || assist?.plane
         ? originalLength ? '补充摆放情况或更正尺寸' : '输入型号或标线长度'
         : blocked || !item
-          ? '描述想用的物品或边'
+          ? '说出物品、型号或实测长度'
           : length
             ? '继续提问或更正尺寸'
             : '回复 DeepSeek…';
@@ -248,7 +247,7 @@ export function showReference(order, { assist, item, length, plane, originalLeng
   $('info').textContent = sample
     ? '可拖动标线试试，练习结果会单独记录。'
     : !enabled
-      ? 'DeepSeek 暂未连接，请检查服务配置。'
+      ? '暂时无法连接，请稍后重试。'
       : !consent
         ? '需要发送照片缩略图和参照物局部，才能继续识别。'
         : '';
@@ -445,14 +444,12 @@ function fruitDetail(row, i, order, items) {
   else title.append(el('strong', berry ? '查看尺寸' : '查看三维形状'));
   details.append(title);
   if (berry) {
-    // The two projected diameters do not define a third axis or a 3D reconstruction.
+
     const { major, minor } = row.dimensions_mm || {};
     const axes = [['长径', major], ['短径', minor]]
       .filter(([, size]) => Number.isFinite(size) && size > 0)
       .map(([name, size]) => name + ' ' + lengthText(size));
     details.append(el('p', axes.join(' · ') || '暂无可用尺寸'));
-    if (row.shapes?.strawberry_power?.outside_training_range)
-      details.append(el('p', '这颗草莓的尺寸超出样本范围。'));
     return details;
   }
   let viewer;
@@ -462,15 +459,8 @@ function fruitDetail(row, i, order, items) {
       facts = el('div', null, 'facts'),
       mesh = el('div');
     const d = row.dimensions_mm;
-    facts.append(el('strong', label + '的三维形状'));
-    const usedPair = saved(order) ? order.locked_evidence?.mass_route : order.mass_route;
-    if (d) facts.append(el('p', (usedPair ? '原始轮廓推算 ' : '') +
-      [d.major, d.minor, d.thickness].map(number).join(' × ') + ' mm'));
-    if (usedPair?.perspective?.method === 'coin_cone_v1') {
-      facts.append(el('p', '透视校正后的等效果径约 ' + lengthText(usedPair.perspective.diameter_mm)));
-    }
-    if (order.mode === 'real')
-      facts.append(el('p', '绿色形状按轮廓和推算厚度绘制。照片表面只显示镜头能看到的一侧，旋转视角不会改变重量。'));
+    if (d && [d.major, d.minor, d.thickness].every(n => Number.isFinite(n) && n > 0))
+      facts.append(el('p', '约 ' + [d.major, d.minor, d.thickness].map(number).join(' × ') + ' mm'));
     if (order.mode === 'real') {
       const b = el('button', '查看照片表面'),
         host = el('div');
@@ -501,12 +491,7 @@ export function report(order, weight) {
     berry = isStrawberry(order),
     items = order.draft?.instances || [];
   $('resultTitle').textContent = sample ? '练习估重' : '整单估重';
-  const pair = saved(order) ? order.locked_evidence?.mass_route : order.mass_route;
-  if (pair?.perspective?.method === 'coin_cone_v1' && pair.prediction_g === weight)
-    $('resultTitle').textContent += ' · 已校正透视';
   const views = usedViews(order).filter(v => v.reference?.measurement_line?.length === 2);
-  if (views.some(v => v.reference.plane?.confirmed))
-    $('resultTitle').textContent = '整单估重 · 已按高低差换算';
   $('reportDate').textContent = [mode(order), recordDate(order)].filter(Boolean).join(' · ');
   $('reportState').textContent = saved(order) ? recordState(order) : '待保存';
   $('reportState').className = saved(order) ? 'confirmed' : 'unsaved';
@@ -525,8 +510,6 @@ export function report(order, weight) {
     if (Array.isArray(range) && range.length === 2 && range.every(Number.isFinite) &&
         range[0] >= 0 && range[0] < weight && weight < range[1])
       $('summary').textContent += '。整单粗估范围 ' + number(range[0]) + ' 至 ' + number(range[1]) + ' 克';
-    if (order.draft?.outside_training_range)
-      $('summary').textContent += '。有草莓的尺寸超出样本范围，建议用秤复核。';
   }
   const price =
     order.settlement?.amount ??
@@ -557,8 +540,7 @@ export function report(order, weight) {
         host,
         order,
         v.image_index,
-        [stageName[v.stage], v.reference.label, v.reference.plane?.confirmed
-          ? '换算后约 ' + lengthText(v.reference.length_mm) : ''].filter(Boolean).join(' · '),
+        [stageName[v.stage], v.reference.label].filter(Boolean).join(' · '),
         [],
         v.reference
       );

@@ -10,11 +10,23 @@ compose() {
     fi
 }
 
-# Both inputs are explicit, operator-provided fixtures. Never copy them into the image.
+
 : "${FRUIT_APPLE_TEST_JPEG:?Provide a non-personal JPEG with one full apple}"
 : "${FRUIT_RECEIPT_TEST_JPEG:?Provide a synthetic receipt JPEG with net weight 680g}"
 for fixture in "$FRUIT_APPLE_TEST_JPEG" "$FRUIT_RECEIPT_TEST_JPEG"; do
     test -f "$fixture" && test -r "$fixture" || { echo "Missing local validation image" >&2; exit 2; }
+done
+if [ -e "${FRUIT_RELEASE_ROOT:-/opt/h100-release}/private/managed.active" ] || [ -n "${FRUIT_SERVICES_DIR:-}" ]; then
+    echo "此站点使用托管数据源。请使用包含 compose.managed.yaml 的专用发布流程。" >&2
+    exit 1
+fi
+current=$(docker ps -aq --filter label=com.docker.compose.project=fruit-review --filter label=com.docker.compose.service=app)
+for id in $current; do
+    managed=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/run/fruit-services"}}managed{{end}}{{end}}' "$id")
+    if [ -n "$managed" ]; then
+        echo "检测到运行过托管数据源的容器，已阻止降级到 SQLite。" >&2
+        exit 1
+    fi
 done
 compose config --quiet
 case "${1:-}" in

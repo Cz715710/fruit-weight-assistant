@@ -45,8 +45,8 @@ def model_entry():
 
 def predict(major_mm, minor_mm):
     """Return an order shape record. Short and long dimensions are interchangeable."""
-    # Broad sanity bounds for a single segmented berry, distinct from the
-    # empirical support below. Retain smaller berries but flag extrapolations.
+
+
     if any(type(x) not in (int, float) or not 5 <= x <= 120 or not math.isfinite(x)
            for x in (major_mm, minor_mm)):
         raise ValueError("草莓单果尺寸异常，请核对参照长度、单位和果实轮廓。")
@@ -57,10 +57,10 @@ def predict(major_mm, minor_mm):
               and MAJOR_RANGE_MM[0] <= major <= MAJOR_RANGE_MM[1]
               and major / minor <= MAX_AXIS_RATIO)
     grams = COEFFICIENT * minor ** MINOR_POWER * major ** MAJOR_POWER
-    # The fitted exponent sum is below three. For smaller fruit, anchor to
-    # the lower size boundary at the same aspect ratio and use cubic scaling
-    # below that point. This is continuous at the boundary and leaves every
-    # in-range prediction unchanged.
+
+
+
+
     scale = min(1.0, minor / MINOR_RANGE_MM[0], major / MAJOR_RANGE_MM[0])
     grams *= scale ** (3 - MINOR_POWER - MAJOR_POWER)
     return {

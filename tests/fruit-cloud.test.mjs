@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const { buildCloud, mountCloud } = createRequire(import.meta.url)('../web/fruit-mesh.js');
 
-// A subsampled visible surface with an unobserved central patch.
+
 function ring() {
   const pixels = [], points = [];
   for (let y = -100; y <= 100; y++) for (let x = -100; x <= 100; x++) {

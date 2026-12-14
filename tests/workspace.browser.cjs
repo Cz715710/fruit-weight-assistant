@@ -1,5 +1,5 @@
-// Usage: node tests/workspace.browser.cjs http://127.0.0.1:PORT
-// Use a disposable --data-dir. This test writes one practice record. No external requests.
+
+
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright-core');
 
@@ -328,7 +328,7 @@ async function referenceRecovery(browser, base) {
   await tap(0.2, 0.2);
   assert.equal(await ui('checkPick').isDisabled(), true);
   await tap(0.8, 0.3);
-  // Older servers do not advertise coin shortcuts. Keep the generic workflow available.
+
   assert.equal(await page.locator('#linePicker #pickCoins button:visible').count(), 0);
   await ui('clearPick').tap();
   assert.equal(await ui('checkPick').isDisabled(), true);
@@ -461,6 +461,8 @@ async function manualCoinEstimate(browser, base) {
   await ui('clearPick').tap();
   await tap(0.2, 0.3);
   await tap(0.3, 0.3);
+  assert.equal(await oldYuan.isVisible(), false);
+  await page.locator('#pickCoinPanel summary').tap();
   await oldYuan.waitFor();
   assert.deepEqual((await buttons.evaluateAll((nodes) => nodes.map((b) => b.dataset.code))).sort(),
     coins.map((c) => c.code).sort());
@@ -482,8 +484,8 @@ async function manualCoinEstimate(browser, base) {
   }
   await ui('clearPick').tap();
   await cannotSubmit();
-  // The first touch starts a potential line. A second finger must undo it
-  // before zooming, and the eventual line still uses original photo pixels.
+
+
   const cdp = await page.context().newCDPSession(page);
   const initial = await ui('pickCanvas').boundingBox();
   const pinch = (type, offsets) => cdp.send('Input.dispatchTouchEvent', {
@@ -506,7 +508,7 @@ async function manualCoinEstimate(browser, base) {
   await ui('resetZoom').tap();
   assert.ok(Math.abs((await ui('pickCanvas').boundingBox()).width - initial.width) < 1);
   await oldYuan.tap();
-  // No additional chat reply, plane confirmation or estimate click is allowed.
+
   await ui('report').waitFor();
   assert.equal(await ui('total').innerText(), '168');
   assert.equal(await ui('linePicker').isVisible(), false);
@@ -567,7 +569,7 @@ async function main() {
         if (pathname.endsWith('/close')) {
           saves.push(body.request_id);
           if (saves.length === 1) {
-            // The API commits the write but its answer never reaches the browser.
+
             const response = await route.fetch();
             assert.ok(response.ok());
             return route.abort('connectionreset');

@@ -43,8 +43,8 @@ class ObjectSurfaceTests(unittest.TestCase):
         self.assertTrue(np.isfinite(self.xyz[y, x]).all())
         self.assertTrue((self.xyz[y, x, 2] > 0).all())
         self.assertEqual(len(set(zip(x, y))), len(points))
-        # Source colors identify their pixels. A single uniform rescale and
-        # translation preserves pairwise lengths, including thickness in Z.
+
+
         source_delta = np.linalg.norm(self.xyz[y, x] - self.xyz[y[0], x[0]], axis=1)
         shown_delta = np.linalg.norm(points - points[0], axis=1)
         usable = source_delta > 0.08

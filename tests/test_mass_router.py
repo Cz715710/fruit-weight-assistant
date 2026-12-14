@@ -243,7 +243,7 @@ class MassRouterTests(unittest.TestCase):
             with self.subTest(payload=bad), self.assertRaises(server.Problem) as conflict, db:
                 server.mutate_order(db, "close", oid, bad, None)
             self.assertEqual(conflict.exception.status, 409)
-        # Legacy callers can explicitly choose the geometry result by omitting the pair token.
+
         geometry, _ = server.mutate_order(db, "close", oid, {"request_id": "legacy"}, None)
         self.assertEqual(geometry["prediction_g"], 402)
         db.rollback()

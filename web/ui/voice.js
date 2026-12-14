@@ -7,7 +7,7 @@ const speechError = '当前无法播报，请检查系统中文语音设置。';
 let active;
 
 const digits = '零一二三四五六七八九';
-// Only normalize an explicit measurement, leaving model numbers and sentence punctuation alone.
+
 const lengthToken =
   /([零一二两三四五六七八九十百]+|[\d０-９]{1,4})(?:([ 　]*[点.．。｡][ 　]*)([零一二三四五六七八九\d０-９]{1,3}))?[ 　]*(毫米|厘米|公分|[mMcCｍＭｃＣ][mMｍＭ](?![a-zA-Zａ-ｚＡ-Ｚ]))/u;
 const fullLength = new RegExp('^' + lengthToken.source + '[。.]?$', 'u');
@@ -25,7 +25,7 @@ function wholeNumber(integer) {
     );
   if (!match) return null;
   const [, hundreds, tens, zero, ones] = match;
-  // “一百二” and “一百零” are ambiguous or incomplete.
+
   if (
     (hundreds && (tens === '' || (ones && tens == null && !zero))) ||
     (zero && !(hundreds && ones) && integer !== '零')
@@ -44,7 +44,7 @@ export function spokenLength(text) {
   const [, integer, separator, decimal, unit] = parts;
   const whole = wholeNumber(integer.normalize('NFKC'));
   if (whole == null) return text;
-  // A separated list marker such as “1。 5厘米” is not a decimal.
+
   if (/^[1-9]$/.test(whole) && separator?.length > 1 && separator.trim() !== '点') return text;
   const fraction = decimal
     ? '.' + decimal.normalize('NFKC').replace(/[零一二三四五六七八九]/gu, (c) => digits.indexOf(c))
@@ -52,10 +52,10 @@ export function spokenLength(text) {
   return whole + fraction + (unit === '公分' ? '厘米' : unit.normalize('NFKC').toLowerCase());
 }
 
-// A sentence can name an object, give several distances and ask for an estimate.
-// Keep the wording (including ranges and negations) and only convert explicit units.
+
+
 export function normalizeLengths(text) {
-  // Repeated sentence-initial markers can also be a compact list (“1。5cm，2。40cm”).
+
   const markers = text.match(/(?:^|[，,、；;\n])[ 　]*[1-9１-９一二三四五六七八九][。｡]/gu);
   return text.replace(inlineLength, (match) =>
     markers?.length > 1 && /^[1-9１-９一二三四五六七八九][。｡]/u.test(match) ? match : spokenLength(match)
@@ -84,14 +84,14 @@ function release(session) {
     if (session.recognition) session.recognition.abort();
     else window.speechSynthesis.cancel();
   } catch {
-    // A browser may already have closed its speech service during a page transition.
+
   }
 }
 
 export function stopVoice() {
   const session = active;
   if (session) {
-    // Invalidate callbacks before cancelling. Some engines fire onend synchronously.
+
     finish(session);
     release(session);
   }
@@ -160,7 +160,7 @@ function listen() {
       finish(session);
       release(session);
       input.value = next;
-      // Same validation as keyboard edits. Only the shopper can send or confirm.
+
       input.dispatchEvent(new Event('input', { bubbles: true }));
     };
     recognition.onerror = ({ error }) => {

@@ -157,7 +157,7 @@ def _evidence(query, template):
     thull = cv2.contourArea(cv2.convexHull(tin))
     if qhull < max(180, qa*0.04) or thull < max(180, ta*0.025):
         return None
-    # Independent locations must fill a 2-D region, not just a line of letters.
+
     for pts in (qin, tin):
         eigenvalues = np.linalg.eigvalsh(np.cov(pts.T))
         if eigenvalues[0] < max(5.0, 0.012 * eigenvalues[1]):

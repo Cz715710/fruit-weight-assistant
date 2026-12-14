@@ -11,7 +11,7 @@ import vision
 
 
 def berry(index=1, major=37, minor=32, **kwargs):
-    # A 200 px reference spanning 40 mm puts the silhouette at 5 px/mm.
+
     x, y = 300 * index, 300
     rx, ry = 2.5 * major, 2.5 * minor
     mask = [[x + rx * math.cos(math.tau * i / 160), y + ry * math.sin(math.tau * i / 160)]

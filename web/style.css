@@ -112,7 +112,7 @@ fieldset legend { font-size: 14px; font-weight: 650; padding: 0; margin-bottom: 
 .fruit-item small { color: var(--muted); font-size: .82rem; margin-top: .2rem }
 @media(max-width:430px){.frame{padding-inline:13px}.mast-inner{min-height:54px}.page-heading{padding-block:20px 13px}.card{padding:17px}.tabs{margin-bottom:12px}.actions{gap:.45rem}.secondary,.file-btn{padding-inline:.68rem}}
 
-/* Shared workspace palette and controls. */
+
 :root {
   --paper: #f8f8f2;
   --surface: #fffefa;

@@ -1,4 +1,4 @@
-/* The first screen is the camera entry point. Subsequent steps keep the workbench layout. */
+
 body[data-screen="start"] {
   --nav: clamp(72px, 10svh, 96px);
   --ink: #142f24;

@@ -27,7 +27,7 @@ def main():
                 os.environ[key] = str(model_root / folder)
     os.environ.setdefault("FRUIT_VISION_DEVICE", "cpu")
     os.environ.setdefault("FRUIT_VISION_TORCH_THREADS", "2")
-    # Each checkout uses its own ignored database. Never accept a shared data path.
+
     data = root / "local-data" / "team"
     if not data.resolve().is_relative_to(root):
         parser.error("请检查数据目录，不能指向项目外部。")

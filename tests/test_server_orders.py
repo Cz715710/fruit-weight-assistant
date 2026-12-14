@@ -4,14 +4,12 @@ import io
 import json
 import math
 import os
-import sqlite3
 import struct
 import tempfile
 import threading
 import unittest
 import wave
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import HTTPError
@@ -20,6 +18,7 @@ from unittest.mock import patch
 
 import orders
 import server
+from fruit_storage import session
 from model import load_config
 
 
@@ -43,9 +42,12 @@ def fruit(instance_id="i1", cx=420, cy=420, rx=105, ry=85, **extra):
 
 
 class ServerOrderTests(unittest.TestCase):
+    def database_target(self):
+        return Path(self.temp.name) / "fruit.sqlite3"
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
-        self.database = Path(self.temp.name) / "fruit.sqlite3"
+        self.database = self.database_target()
         self.previous_vision = os.environ.pop("FRUIT_VISION_PYTHON", None)
         self.previous_rtdetr = os.environ.pop("FRUIT_RTDETR_DIR", None)
         self.previous_sam2 = os.environ.pop("FRUIT_SAM2_DIR", None)
@@ -176,7 +178,7 @@ class ServerOrderTests(unittest.TestCase):
         order = self.create_order(species="auto")
         order.update(status="need_reference", prediction_g=123, mass_route={"token": "old"},
                      observations=[{"detected_species": "apple"}, {"detected_species": "orange"}])
-        with closing(sqlite3.connect(str(self.database))) as db, db:
+        with session(self.database) as db:
             db.execute("UPDATE orders SET state=? WHERE id=?", (server.pack(order), order["id"]))
             db.execute("INSERT INTO order_images VALUES (?,2,?)", (order["id"], b"only side"))
         with patch.object(server, "current_order_response", side_effect=AssertionError), \
@@ -785,7 +787,7 @@ class ServerOrderTests(unittest.TestCase):
         self.assertEqual(status, 422, first)
 
         def replace_saved_observation(update):
-            with sqlite3.connect(self.database) as db:
+            with session(self.database) as db:
                 record = json.loads(db.execute("SELECT state FROM orders WHERE id=?", (order["id"],)).fetchone()[0])
                 update(record["observations"][-1])
                 db.execute("UPDATE orders SET state=? WHERE id=?", (json.dumps(record), order["id"]))

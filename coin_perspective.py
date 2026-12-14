@@ -73,15 +73,15 @@ def calibration(contour, rim, line, coin_mm, intrinsics, support_normal, pixels)
             return None
         rays = _project(rim, inverse)
         plane = _pose(rim, k, prior)
-        # MoGe previously used a single chord projected to the fitted plane.
-        # Recalibrate it from the full observed rim on that same plane.
+
+
         ends = _project(line, inverse)
         if (ends @ prior).min() < .35:
             return None
         chord = ends / (ends @ prior)[:, None]
         depth_scale = np.linalg.norm(chord[1] - chord[0]) / _plane_axes(rays, prior)
-        # Sphere silhouette rays form a cone of half-angle alpha. If the centre
-        # lies t away along v, contact implies t*(n.v + sin(alpha)) = distance.
+
+
         directions = _project(contour, inverse)
         axis = np.linalg.svd(directions - directions.mean(axis=0), full_matrices=False)[2][-1]
         axis *= np.sign(axis[2])
@@ -94,9 +94,9 @@ def calibration(contour, rim, line, coin_mm, intrinsics, support_normal, pixels)
         shape_scale = diameter / flat
         if not (35 < diameter < 135 and .80 < depth_scale < 1.20 and .65 < shape_scale < 1.35):
             return None
-        # Near overhead the pose inferred from a near-circular rim is poorly
-        # constrained. Blend equally with the original silhouette there, then
-        # progressively favour the cone as foreshortening approaches 45 degrees.
+
+
+
         weight = .5 + .5 * min(1., max(0., (1 - prior[2]) / (1 - math.sqrt(.5))))
         return dict(depth_scale=float(depth_scale), shape_scale=float(shape_scale ** weight),
                     cone_weight=round(float(weight), 4), diameter_mm=round(float(diameter), 2))

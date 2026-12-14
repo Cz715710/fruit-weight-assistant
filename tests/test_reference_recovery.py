@@ -131,7 +131,7 @@ class GuidedRecoveryTests(unittest.TestCase):
                     "region": [.1, .2, .7, .6], "label": "木板边缘",
                     "edge_line": [[.12, .25], [.65, .26]]}
         ask.side_effect = respond
-        # A model-suggested edge on the original blank frame has no supporting pixels.
+
         empty, rejected = self.ask({}, {})
         self.assertIsNone(rejected)
         self.assertNotIn("reference_id", empty)
@@ -260,6 +260,65 @@ class GuidedRecoveryTests(unittest.TestCase):
         for patch_values in ({"overhead": 1}, {"gap_mm": -10}, {"gap_mm": 100}, {"basis": ""},
                              {"parallel": False}, {"camera_distance_mm": float("nan")}, {"direction": "unclear"}):
             self.assertIsNone(orders.equivalent_reference_mm(120, dict(geometry, **patch_values)))
+
+    @patch("reference_assistant.cloud.search_component_spec")
+    @patch("reference_assistant.cloud.chat_reference")
+    def test_preview_requires_real_span_then_rechecks_query_on_draw_or_click(self, ask, search):
+        query = "用左侧白色盒盖，Acme Box123，帮我查最宽处的外宽。"
+        self.first["polygon"] = [[50, 90], [210, 90], [210, 120], [50, 120]]
+        ask.return_value = dict(reference_id="", placement="same_surface", label="白色盒盖",
+                                reply="按你给的品牌型号查最宽外宽。", region=[.05, .06, .4, .17],
+                                scene_choices=[{"id": "a", "label": "白色盒盖"}])
+        state, _ = self.ask({}, {"message": query})
+        search.assert_not_called()
+        self.assertEqual(state["lookup_status"], "need_span")
+        self.assertNotIn("lookup_attempted", state)
+        self.assertNotIn("reference_id", state)
+        self.assertIn("暂未查询", state["guidance"]["reply"])
+        self.assertTrue(state["guidance"]["redraw_required"])
+        self.assertEqual(state["chat_turns"][-1]["message"], query)
+
+        def review(candidates, *args, **kwargs):
+            self.assertEqual(kwargs["dialogue"]["edit_target"]["lookup_query"], query)
+            return dict(reference_id=candidates[0]["id"], same_object=True, label="盒盖外宽",
+                        brand="Acme", model="Box123", component="盒盖", component_axis="width",
+                        placement="same_surface", reply="我来查一下。")
+        ask.side_effect = review
+        search.return_value = {"length_mm": 80, "source_url": "https://acme.example/Box123"}
+        payload = {"selection_revision": state["selection_revision"]}
+        for mode in ("draw", "click"):
+            search.reset_mock()
+            if mode == "draw":
+                ready, _ = assistant.accept_geometry(self.photo, self.pending, [self.first], state,
+                    dict(payload, draw_new=True, line=self.first["measurement_line"]), "draw")
+            else:
+                ready, _ = self.ask(state, dict(payload, clicked_id="a"))
+            search.assert_called_once_with("Acme", "Box123", "盒盖", "width")
+            self.assertEqual(ready["lookup_status"], "verified")
+            self.assertEqual(ready["component_spec"]["reference_id"], ready["reference_id"])
+            self.assertNotIn("estimate_requested", ready["guidance"])
+            self.assertIn("核对", ready["guidance"]["reply"])
+
+        search.reset_mock()
+        ask.side_effect = None
+        ask.return_value = dict(self.alternate, reference_id="a", label="盒盖外宽", same_object=False,
+                                brand="Acme", model="Box123", component="盒盖", component_axis="width")
+        other, _ = self.ask(state, dict(payload, clicked_id="a"))
+        search.assert_not_called()
+        self.assertNotIn("model_hint", other)
+        self.assertIsNone(assistant._pending_lookup(self.pending, state, self.second))
+
+    @patch("reference_assistant.cloud.search_component_spec", return_value={"length_mm": 93})
+    @patch("reference_assistant.cloud.chat_reference")
+    def test_lookup_with_current_line_waits_for_size_approval(self, ask, search):
+        ask.return_value = dict(self.alternate, keep_context=True, brand="Acme", model="BX93",
+                                component="木板", component_axis="width", estimate_quote="直接估重",
+                                reply="我来查一下，接着估重。")
+        ready, _ = self.ask({}, {"message": "帮我查 Acme BX93 木板宽度，直接估重"})
+        search.assert_called_once_with("Acme", "BX93", "木板", "width")
+        self.assertEqual(ready["lookup_status"], "verified")
+        self.assertIn("核对", ready["guidance"]["reply"])
+        self.assertNotIn("estimate_requested", ready["guidance"])
 
     def test_no_substring_or_untrusted_quote(self):
         for msg in ("不是12厘米", "112厘米", "大约12厘米", "12厘米？", "距离为12厘米", "标线长12厘米到15厘米"):

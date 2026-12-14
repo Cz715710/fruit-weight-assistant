@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""菜市场估重助手 · 发布检查（只读 / read-only）
+"""镜衡 · 发布检查（只读 / read-only）
 
-对一个已启动的“菜市场估重助手”服务做一次只读发布体检，仅使用 Python 标准库：
+对一个已启动的“镜衡”服务做一次只读发布体检，仅使用 Python 标准库：
 
   1. GET /api/health  —— 校验真实服务与数据库可用状态（要求 HTTP 200 且 {"ok": true}）
   2. GET /order.html  —— 校验整单主页面可加载（要求 HTTP 200 且返回 HTML）
@@ -41,13 +41,13 @@ from html.parser import HTMLParser
 
 DEFAULT_BASE = "http://127.0.0.1:8765"
 DEFAULT_TIMEOUT = 5.0
-MAX_BODY = 2 * 1024 * 1024          # 单个响应最多读取的字节数，避免读入超大文件
-MAX_SCAN = 512 * 1024               # 解析 JS import 时最多扫描的字节数
-MAX_RESOURCES = 80                  # 最多检查的交互资源数量上限
-MAX_IMPORT_DEPTH = 4                # JS 静态 import 的跟踪深度上限
+MAX_BODY = 2 * 1024 * 1024
+MAX_SCAN = 512 * 1024
+MAX_RESOURCES = 80
+MAX_IMPORT_DEPTH = 4
 USER_AGENT = "CodeArts-PublishCheck/1 (read-only)"
 
-# 匹配 `import ... from "x"`、`import "x"`、`export ... from "x"` 与动态 `import("x")`。
+
 _STATIC_IMPORT = re.compile(
     r"""(?:\bimport|\bexport)\s+(?:[^;'"]*?\bfrom\s+)?['"]([^'"]+)['"]""", re.S
 )
@@ -151,7 +151,7 @@ class _AssetParser(HTMLParser):
 
     def __init__(self):
         HTMLParser.__init__(self, convert_charrefs=True)
-        self.assets = []  # (原始 url, 来源说明)
+        self.assets = []
 
     def handle_starttag(self, tag, attrs):
         values = {key.lower(): (value or "") for key, value in attrs}
@@ -377,7 +377,7 @@ def _failure_hint(checks):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description="菜市场估重助手发布检查（只读）：校验 /api/health、/order.html 与主要交互资源。"
+        description="镜衡发布检查（只读）：校验 /api/health、/order.html 与主要交互资源。"
     )
     parser.add_argument(
         "base_url",
@@ -407,14 +407,14 @@ def main(argv=None):
     checks = []
     skipped = []
 
-    # 1) 真实服务状态
+
     checks.append(_health_check(health_url, _fetch(health_url, args.timeout), args.timeout))
 
-    # 2) 整单主页面可加载
+
     page_check, html_text = _page_check(page_url, _fetch(page_url, args.timeout), args.timeout)
     checks.append(page_check)
 
-    # 3) 主要交互资源 HTTP 200
+
     if page_check["ok"]:
         checks.extend(_collect_resources(base, page_url, html_text, args.timeout, skipped))
     else:

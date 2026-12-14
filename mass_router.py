@@ -17,14 +17,14 @@ import scene_router_cloud
 from scene_router_cloud import select_mass_pair
 
 
-POLICY_VERSION = "deepseek-pair-coin-pose-v6-2026-12-13"
+POLICY_VERSION = "deepseek-pair-coin-pose-v7-2026-12-14"
 IMAGE_ONLY_METHODS = frozenset({"lian_dinov2", "dpf_nutrition"})
 METRIC_PAIR_CATEGORIES = frozenset({"apple"})
 PAIR_TIMEOUT_S = 570
 APPLE_FALLBACK_ORDER = ("csic_ridge", "dpf_nutrition", "lian_dinov2", "triposr", "moge2", "wur_radial")
-# ECUSTFD 19-apple development control. Pair MAE provides a width floor.
-# The calibrated 2D method's maximum observed error supplies guard padding.
-# Neither statistic estimates the coverage of this order's interval.
+
+
+
 APPLE_INTERVAL_CALIBRATION_MODELS = frozenset({"csic_ridge", "dpf_nutrition"})
 APPLE_RESIDUAL_N = 19
 APPLE_PAIR_MAE_G = 23.11
@@ -50,8 +50,8 @@ METHODS = {
                    "Assumes a near top view from the stem side. ECUSTFD calibrated control: MAE 66.92 g on 6 apples."),
 }
 
-# These measurements come only from ECUSTFD development controls. New-source holdout
-# results are recorded separately and do not rank this policy's candidates.
+
+
 APPLE_PAIR_CONTROLS = (
     (("csic_ridge", "dpf_nutrition"), 19, 23.11),
     (("lian_dinov2", "dpf_nutrition"), 19, 28.57),
@@ -66,8 +66,8 @@ APPLE_PAIR_CONTROLS = (
 
 
 def _real_single_view(order):
-    # A rejected side shot (or a review-only oblique shot) contributes no
-    # measurements. It must not switch an unchanged first view to another model.
+
+
     return order.get("mode") == "real" and all(
         view.get("image_index") == 1 or
         (view.get("stage") in ("side", "oblique") and view.get("used") is False)
@@ -195,7 +195,7 @@ def scene_input(order):
 
 
 def candidates_for(scene):
-    # Each retained method must describe the same complete object in the first view.
+
     if scene["category"] not in {"apple", "orange"} or scene["fruit_count"] != 1 or scene["occluded_count"]:
         return []
     eligible = {"lian_dinov2", "dpf_nutrition"}
@@ -229,7 +229,7 @@ def choose_pair(scene, candidates):
 
 
 def _fallback(candidates, category, *, require_metric=False):
-    # Prefer independent external mass evidence when the provider cannot return a valid pair.
+
     ranked = APPLE_FALLBACK_ORDER
     if category == "orange":
         ranked = ("lian_dinov2", "dpf_nutrition")
@@ -283,8 +283,8 @@ def _predict_model(key, photo, folder, scene, deadline=None):
 
 
 def _retry_rank(key, accepted, require_metric):
-    # Use development evidence for the retained model when there is a matching
-    # pair. Prefer larger cohorts before comparing their residuals.
+
+
     controls = [(-count, error) for pair, count, error in APPLE_PAIR_CONTROLS
                 if key in pair and any(model in pair for model in accepted)]
     lacks_metric = require_metric and not any(model not in IMAGE_ONLY_METHODS for model in accepted)
@@ -292,7 +292,9 @@ def _retry_rank(key, accepted, require_metric):
             APPLE_FALLBACK_ORDER.index(key))
 
 
-def _route_with_interval(selected, candidates, photo, folder, scene, interval, deadline):
+def _route_pair(selected, candidates, photo, folder, scene, deadline, interval=None):
+
+
     attempted = {}
     accepted = []
     remaining = [key for key in candidates if key not in selected]
@@ -303,13 +305,15 @@ def _route_with_interval(selected, candidates, photo, folder, scene, interval, d
         row = attempted[key] = _predict_model(key, photo, folder, scene, deadline)
         grams = row["prediction_g"]
         if grams is not None:
-            row["within_interval"] = interval["lower_g"] <= grams <= interval["upper_g"]
-            if row["within_interval"]:
+            if interval:
+                row["within_interval"] = interval["lower_g"] <= grams <= interval["upper_g"]
+            if row.get("within_interval", True):
                 accepted.append(key)
         eligible = [pair for pair in combinations(accepted, 2)
                     if not require_metric or any(model not in IMAGE_ONLY_METHODS for model in pair)]
         if eligible:
-            pair = min(eligible, key=lambda keys: abs(attempted[keys[0]]["prediction_g"] - attempted[keys[1]]["prediction_g"]))
+            pair = min(eligible, key=lambda keys: abs(
+                attempted[keys[0]]["prediction_g"] - attempted[keys[1]]["prediction_g"]))
             return [attempted[key] for key in pair], list(attempted.values())
         if not queue and remaining:
             alternate = min(remaining, key=lambda model: _retry_rank(model, accepted, require_metric))
@@ -321,7 +325,7 @@ def _route_with_interval(selected, candidates, photo, folder, scene, interval, d
 def _apply_coin_calibration(result):
     by_id = {r["id"]: r for r in result["models"]}
     data = by_id.get("moge2", {}).pop("_perspective", None)
-    if not data or set(by_id) != {"moge2", "wur_radial"}:
+    if not isinstance(data, dict) or set(by_id) != {"moge2", "wur_radial"}:
         return
     corrected = {}
     for name, field in (("moge2", "depth_scale"), ("wur_radial", "shape_scale")):
@@ -357,11 +361,14 @@ def run_pair(scene, jpeg):
                     reason="本单的双模型组合需要两套兼容模型，并使用已确认的参照尺寸。"
                     if require_metric else "需要两套兼容模型才能合成估重。")
     advice = choose_pair(scene, candidates)
+    if not isinstance(advice, dict) or not isinstance(advice.get("status"), str):
+        advice = {"status": "invalid"}
     selected = advice.get("selected") or []
-    if (advice["status"] == "ok" and len(selected) == 2 and selected[0] != selected[1]
-            and all(key in candidates for key in selected)
+    if (advice["status"] == "ok" and isinstance(selected, (tuple, list))
+            and len(selected) == 2 and selected[0] != selected[1]
+            and all(isinstance(key, str) and key in candidates for key in selected)
             and (not require_metric or any(key not in IMAGE_ONLY_METHODS for key in selected))):
-        result.update(source=advice["provider"], cloud_model=advice.get("model"), reason=advice["reason"])
+        result.update(source=advice.get("provider", "unknown"), cloud_model=advice.get("model"), reason=advice.get("reason", ""))
     else:
         selected = _fallback(candidates, scene["category"], require_metric=require_metric)
         result["reason"] = "按称重验证记录和参照适用条件选取两套本地模型。"
@@ -379,19 +386,23 @@ def run_pair(scene, jpeg):
         photo = folder / "first.jpg"
         photo.write_bytes(jpeg)
         if interval:
-            # An interval already constrains the model outputs. Never change
-            # one of those weights after its acceptance check.
+
+
             scene = {k: v for k, v in scene.items() if k != "coin_rim"}
-            models, attempted = _route_with_interval(selected, candidates, photo, folder, scene, interval, deadline)
-            result.update(prediction_interval=interval, interval_status="active", initial_selected=selected,
-                          attempted_models=attempted, models=models, selected=[row["id"] for row in models])
-            if not models:
-                return dict(result, status="interval_unresolved", reason="本次未得到一致的双模型估重，请重拍。")
-        else:
-            result["models"] = [_predict_model(key, photo, folder, scene) for key in selected]
+            result.update(prediction_interval=interval, interval_status="active")
+        models, attempted = _route_pair(selected, candidates, photo, folder, scene, deadline, interval)
+        result.update(initial_selected=list(selected), attempted_models=attempted,
+                      models=models, selected=[row["id"] for row in models])
+        if interval and not models:
+            return dict(result, status="interval_unresolved", reason="本次未得到一致的双模型估重，请重拍。")
+        if not interval:
             _apply_coin_calibration(result)
+        for attempt in attempted:
+            attempt.pop("_perspective", None)
+        if models and result["selected"] != list(selected):
+            result["reason"] = "首选组合未通过验证，已采用两套兼容模型的有效结果。"
     values = [row["prediction_g"] for row in result["models"]]
-    if any(value is None for value in values):
+    if len(values) != 2 or any(value is None for value in values):
         return dict(result, status="prediction_failed", reason="入选模型有运行失败，本次没有双模型均值。")
     first, second = values
     return dict(result, status="estimated", prediction_g=round(math.fsum(values) / 2, 2),

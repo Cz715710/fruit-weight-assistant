@@ -32,7 +32,7 @@ def _edges(poly):
 
 
 def _intersect(a, b, eps):
-    # Separating axes for convex triangles/polygons, including axes within coplanar faces.
+
     ea, eb = _edges(a), _edges(b)
     na, nb = cross(ea[0], ea[1]), cross(eb[0], eb[1])
     axes = itertools.chain((na, nb), (cross(x, y) for x in ea for y in eb),
@@ -51,7 +51,7 @@ def _intersect(a, b, eps):
 def _overlap(points, face_a, face_b, eps):
     shared = set(face_a) & set(face_b)
     if len(shared) == 2:
-        # Adjacent non-coplanar triangles can only meet at their common edge.
+
         origin, end = [points[i] for i in shared]
         edge = sub(end, origin)
         tip_a = points[next(i for i in face_a if i not in shared)]
@@ -60,8 +60,8 @@ def _overlap(points, face_a, face_b, eps):
         return abs(dot(ca, sub(tip_b, origin))) <= eps * math.hypot(*ca) and dot(ca, cb) > 0
     a, b = [points[i] for i in face_a], [points[i] for i in face_b]
     if shared:
-        # Remove the shared vertex from one triangle. The remaining quadrilateral still detects
-        # any crossing away from a scale-relative tolerance around that vertex.
+
+
         i = face_a.index(next(iter(shared)))
         o, left, right = a[i], a[(i + 1) % 3], a[(i + 2) % 3]
         near = lambda p: tuple(x + (y - x) * 1e-6 for x, y in zip(o, p))

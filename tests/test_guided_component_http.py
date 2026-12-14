@@ -13,7 +13,7 @@ import test_server_orders as fixtures
 
 class GuidedComponentHTTPTests(unittest.TestCase):
     def setUp(self):
-        # Compose the isolated HTTP fixture without inheriting its test methods.
+
         self.http = fixtures.ServerOrderTests()
         self.http.setUp()
         self.addCleanup(self.http.tearDown)
@@ -74,7 +74,7 @@ class GuidedComponentHTTPTests(unittest.TestCase):
                                       confirmed_component=True)
             self.assertEqual(status, 422, error)
 
-            # Confirming the line is local and does not grant another cloud request.
+
             status, approved = self.post("reference-assist", mode="guided-choice", selection_revision=revision)
             self.assertEqual(status, 200, approved)
             chat.assert_called_once()
@@ -117,7 +117,7 @@ class GuidedComponentHTTPTests(unittest.TestCase):
                                         message="盒盖长边实测12厘米")
             self.assertEqual(status, 200, preview)
             tentative = preview["observations"][-1]["reference_assist"]
-            # 120 mm at the reference plane corresponds to 120 * (400 - 20) / 400 mm.
+
             self.assertAlmostEqual(tentative["plane"]["equivalent_mm"], 114)
             self.assertFalse(tentative["plane"].get("confirmed"))
             self.assertIsNone(tentative.get("measured_length_mm"))

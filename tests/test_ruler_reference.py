@@ -106,7 +106,7 @@ class RulerDialogueTests(unittest.TestCase):
         self.pending = dict(image_width=720, image_height=300, detected_instances=[])
         self.options = [dict(option(key, y, label), axis_label="可见边")
                         for key, y, label in (("a", 40, "左侧直尺长边"), ("b", 100, "左侧直尺全长"))]
-        # The coin must be an independent closed outline, not a copy of a ruler edge.
+
         self.options.append(dict(id="c", label="右侧硬币", axis_label="外径", object_family="round_object",
                                  part_kind="diameter", measurement_scope="visible_outline",
                                  parent_outline_status="unverified", measurement_line=[[600, 200], [680, 200]],

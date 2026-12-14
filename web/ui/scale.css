@@ -1,4 +1,4 @@
-/* The tray fits the uncropped canvas. Its border and the controls stay outside the hit area. */
+
 #photoHost {
   --ratio: 1.78;
   container-type: size;

@@ -114,7 +114,7 @@ def _prepare(rows):
 
 
 def _partition(orders, seed, test_fraction):
-    # Connect all records sharing a batch, fruit, or the same independent scale-reading ID.
+
     parent={k:k for k in orders}
     def root(k):
         while parent[k] != k:
@@ -157,7 +157,7 @@ def _partition(orders, seed, test_fraction):
 
 
 def _fit_ridge(train, alpha):
-    # Standardize with labeled training rows only. Intercept is not penalized.
+
     if not train:
         return None
     alpha=_number(alpha,"ridge_alpha")
@@ -173,7 +173,7 @@ def _fit_ridge(train, alpha):
         line=[sum(a*b for a,b in zip(col,k)) for k in cols]
         line[j]+=alpha
         system.append(line+[sum(a*(y-ymean) for a,y in zip(col,ys))])
-    # Positive ridge penalty gives a full-rank normal matrix even with constant or sparse columns.
+
     for j in range(len(cols)):
         p=max(range(j,len(cols)),key=lambda i:abs(system[i][j]))
         system[j],system[p]=system[p],system[j]

@@ -18,7 +18,7 @@ FACES = [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4],
 class GeometryBenchmarkTests(unittest.TestCase):
     def test_signed_volume_units_translation_and_rotation(self):
         self.assertAlmostEqual(geometry.mesh_volume(CUBE, FACES)["volume_ml"], 1)
-        # Apply a non-axial angle, translate, and describe the same solid in centimetres.
+
         c, s = math.cos(0.34), math.sin(0.34)
         points = [[(x*c-z*s)/10 + 1000, y/10-50, (x*s+z*c)/10+32] for x, y, z in CUBE]
         result = geometry.mesh_volume(points, FACES, "cm")

@@ -63,7 +63,7 @@ def _on_segment(point, a, b, tolerance):
 
 
 def _diameter(polygon, line, box):
-    # Compare the chosen line with the major axis, not just the bounding-box width.
+
     if len(polygon) < 8:
         return False
     x0, y0, x1, y1 = box
@@ -75,18 +75,18 @@ def _diameter(polygon, line, box):
     radii = [math.dist(p, centre) for p in polygon]
     if not max(radii) or min(radii) < .66 * max(radii):
         return False
-    # Use the actual maximum Feret diameter. Doubling the longest radius
-    # mirrors a single noisy point across the centre and exaggerates the error.
+
+
     diameter = max(math.dist(a, b) for a, b in combinations(polygon, 2))
     if not diameter or not .92 <= span / diameter <= 1.03:
         return False
-    # A partial arc closed by a long chord can still have a plausible area.
+
     edges = list(zip(polygon, polygon[1:] + polygon[:1]))
     if any(math.dist(a, b) > .42 * span for a, b in edges):
         return False
     if not all(any(_on_segment(p, a, b, .035 * span) for a, b in edges) for p in line):
         return False
-    # A closed round outline occupies roughly pi/4 of its enclosing rectangle.
+
     area = abs(sum(x * v - y * u for (x, y), (u, v) in edges)) / 2
     return .66 <= area / ((x1 - x0) * (y1 - y0)) <= .87
 
@@ -104,7 +104,7 @@ def _side(code, polygon, line):
     for i, (a, b) in enumerate(edges):
         if abs(lengths[i] / lengths[i - 2] - 1) > .1:
             return False
-        # Reject skewed or folded silhouettes, even when side lengths match.
+
         c = polygon[i - 1]
         dot = sum((u - v) * (w - v) for u, v, w in zip(b, a, c))
         if abs(dot) > .17 * lengths[i] * lengths[i - 1]:
@@ -125,8 +125,8 @@ def verified_span(option, code=None):
     circular = code is None or code.startswith("cny")
     family, kind = option.get("object_family"), option.get("part_kind")
     scope, status = option.get("measurement_scope"), option.get("parent_outline_status")
-    # The detector can trace the full rim without identifying the parent object.
-    # The caller supplies the denomination. A round outline alone never supplies it.
+
+
     rim = (circular and family == "round_object" and kind == "diameter"
            and scope == "visible_outline" and status == "unverified")
     if not rim and (scope != "whole" or status != "bounded_candidate"):
@@ -169,8 +169,8 @@ def choices(code, option):
 def circular_claim(label, code=None):
     """Recognize a measurement claim, not a nearby object in a positional description."""
     text = (label or "").strip()
-    # Direction and edition qualifiers may follow the name; measurement terms
-    # can also be inside the parentheses. Keep positional phrases intact.
+
+
     name = re.sub(r"[\(（][^()（）]{1,16}[\)）]$", "", text).rstrip()
     return bool((isinstance(code, str) and code.startswith("cny")) or
                 re.search(r"(?:直径|外径)[)）]$", text) or
@@ -183,8 +183,8 @@ def span_issue(option, selection):
     code = (selection.get("standard_code") or (selection.get("spec") or {}).get("code")
             or ((selection.get("plane") or {}).get("source") or {}).get("code"))
     kind = option.get("part_kind")
-    # An explicitly drawn line has no observed outline. It still requires the shopper's
-    # dimension or separate manual confirmation. Never upgrade it into a traced rim.
+
+
     if (kind == "edited_edge" and option.get("shopper_drawn") is True
             and option["id"].startswith("edited-") and option.get("measurement_scope") == "part"):
         return None

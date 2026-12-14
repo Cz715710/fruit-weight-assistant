@@ -242,7 +242,7 @@ class LifecycleTests(unittest.TestCase):
             self.assertEqual(conflict.exception.status, 409)
             self.assertIsNone(order["prediction_g"])
         self.assertEqual(orders.close_order(dict(order), keep)["prediction_g"], first_weight)
-        # A second tab accepted the side shot. Reject even if its weight happened to be identical.
+
         order.update(status="awaiting_choice", draft=dict(order["draft"], stage="side"))
         with self.assertRaises(orders.Rejected) as conflict:
             orders.close_order(order, keep)

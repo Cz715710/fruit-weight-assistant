@@ -1,4 +1,4 @@
-// Only for the bundled synthetic still. Never use fixture geometry with a real capture.
+
 export const card = {
   id: 'iso-id1-card-long',
   label: '标准卡片长边',

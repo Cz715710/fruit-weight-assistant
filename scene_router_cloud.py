@@ -250,7 +250,7 @@ def _fetch(request, timeout, parse_response):
 
 
 def _call(request, timeout, parse_response=_parse_response):
-    # A socket timeout alone does not bound DNS resolution or a slow response.
+
     slots = _IN_FLIGHT
     if not slots.acquire(blocking=False):
         return "unavailable", {}

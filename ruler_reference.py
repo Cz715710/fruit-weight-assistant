@@ -17,7 +17,7 @@ _RANGE = re.compile(r"(?<![\d.])0\s*(?:cm|厘米)?\s*[-~～–—至到]\s*([1-9
 def _boundaries(gray):
     """Require a common closed outline, even for nearby parallel lines."""
     edges = cv2.Canny(gray, 30, 60)
-    # Try unconnected contours first so narrow inter-object gaps survive.
+
     for mask in (edges, cv2.morphologyEx(edges, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))):
         for contour in cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0]:
             area = cv2.contourArea(contour)
@@ -81,7 +81,7 @@ def _graduations(strip, cm):
     intervals = 10 * cm
     if cm < 3 or w < 3 * intervals or h < 18:
         return None
-    # Local contrast of black ink. Exclude the frame, not the ruler's margins.
+
     profile = strip[round(.035*h):round(.125*h)].mean(axis=0)
     left = np.maximum(np.roll(profile, 1), np.roll(profile, 2))
     right = np.maximum(np.roll(profile, -1), np.roll(profile, -2))
@@ -90,14 +90,14 @@ def _graduations(strip, cm):
     marks = marks[(marks > max(2, .006*w)) & (marks < w - max(2, .006*w))]
     if len(marks) != intervals + 1 or marks[-1] - marks[0] < .78 * w:
         return None
-    # A line in perspective may have modest residual foreshortening. Check
-    # every detected position against one projective grid, never fill gaps.
+
+
     t = np.linspace(0, 1, len(marks))
     a, b, c = np.linalg.lstsq(np.column_stack([t, np.ones_like(t), -t * marks]), marks, rcond=None)[0]
     pitch = (marks[-1] - marks[0]) / intervals
     if abs(c) > .25 or np.max(np.abs((a*t + b)/(1 + c*t) - marks)) > .24 * pitch:
         return None
-    # A striped pattern or a square grid has no distinctive tenth tick.
+
     major = np.arange(len(marks)) % 10 == 0
     for depth in np.arange(.13, .38, .02):
         y = round(depth*h)

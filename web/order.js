@@ -106,7 +106,7 @@ async function run(task) {
       screen('start');
     }
     if (error.duplicateView && order?.status === 'awaiting_choice') {
-      // A rejected extra angle must never be shown under the previous estimate.
+
       await loadPhoto(1);
       await present(order, { restoring: true });
       notice(error.message);
@@ -227,7 +227,7 @@ function reference() {
     assist?.selection_revision || assist?.guidance?.id,
   ].join('/');
   if (key !== referenceKey) {
-    // Initialise once per server revision so dragging, cancelling and resizing cannot reset the draft.
+
     edited = draftLine || null;
     restoredRevision = null;
     referenceKey = key;
@@ -357,9 +357,9 @@ async function inspect(restoring = false) {
       $('morePhoto').hidden = true;
       return;
     }
-    // Older outputs must never enter a new reference conversation.
+
     if (!restoring) return capture('first');
-    return unavailable('需要重新识别', '识别方式已更新，可以用原照片重新识别。', true, false);
+    return unavailable('需要重新识别', '可直接使用原照片。', true, false);
   }
   boundCapture = currentCapture(order, config).capture_token;
   if (latest(order).fruit_selection_required) return pickFruit(latest(order));
@@ -374,7 +374,7 @@ async function capture(stage) {
   clearViews();
   edited = referenceKey = null;
   $('referenceChatInput').value = '';
-  working(order, '正在识别水果', 0, '请保留当前页面。');
+  working(order, '正在识别水果');
   mark({}, '');
   atTop();
   const payload = {
@@ -514,9 +514,9 @@ async function present(updated, { routed = false, restoring = false } = {}) {
     mixed_fruit: '这张照片没能分清每颗水果，请留出间隙再拍一次。',
     recognition_only: obs?.detected_instances?.length && obs.detected_instances.every((item) => item.truncated)
       ? '水果没有拍全，请把镜头拉远一点，让整颗水果都在画面里。'
-      : '本次只能查看轮廓，请选择支持估重的水果并拍清楚。',
+      : '请选用支持估重的水果，拍清整颗果实。',
     no_instances: '请让水果完整入镜，避免重叠和反光。',
-    models_missing: '识别服务暂不可用，请检查服务配置。',
+    models_missing: '识别服务暂不可用，请稍后重试。',
     expanded_models_missing: order.species === 'strawberry' ? '草莓识别暂不可用。' : '更多水果的识别服务暂不可用。',
   };
   unavailable(
@@ -579,7 +579,27 @@ $('brand').onclick = (e) => {
   if (!busy) run(home);
 };
 $('retry').onclick = () => run(actionForRetry);
-$('guide').onclick = () => $('help').showModal();
+const guidePages = [...document.querySelectorAll('#help .guide-steps button')];
+function showGuidePage(active) {
+  guidePages.forEach((button, i) => {
+    const art = $(button.getAttribute('aria-controls'));
+    button.setAttribute('aria-pressed', String(active === i));
+    art.hidden = active !== i;
+    if (active === i) $('zoomGuide').href = art.href;
+  });
+  $('nextGuide').textContent = active ? '知道了' : '下一张';
+  $('guideMore').open = false;
+  $('help').scrollTop = 0;
+}
+guidePages.forEach((button, i) => (button.onclick = () => showGuidePage(i)));
+$('nextGuide').onclick = () => {
+  if ($('helpSelect').hidden) $('help').close();
+  else showGuidePage(1);
+};
+$('guide').onclick = () => {
+  showGuidePage(document.body.dataset.screen === 'reference' ? 1 : 0);
+  $('help').showModal();
+};
 document.querySelectorAll('[data-dismiss]').forEach((b) => (b.onclick = () => b.closest('dialog').close()));
 document.querySelectorAll('[data-filter]').forEach(
   (b) =>
@@ -659,7 +679,7 @@ function chooseContour(id) {
     return;
   }
   run(async () => {
-    // Mark immediately without showing the previously selected item's measurement.
+
     mark({ items: annotation.items, ref: candidate, contours: annotation.contours }, candidate.label, true);
     $('measurement').hidden = true;
     for (const element of ['spec', 'standardChoices', 'quickReplies', 'edgeChoices', 'planeReview',
@@ -855,7 +875,7 @@ $('alignmentForm').onsubmit = (e) => {
   run(() => align(false));
 };
 click('skip', () => align(true));
-// Reloading or opening a record is read-only, including unfinished model requests.
+
 async function openWorkspace() {
   const hash = navigation.hash;
   await refreshConfig();

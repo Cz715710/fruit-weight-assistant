@@ -1,4 +1,8 @@
 **
+!fruit_storage.py
+!migrate_rds.py
+!dcs_cache.py
+!cloud_check.py
 !server.py
 !workspace_read.py
 !model.py
@@ -49,6 +53,8 @@ web/ui/*
 web/media/*
 !web/media/citrus.webp
 !web/media/mark.svg
+!web/media/guide-1.webp
+!web/media/guide-2.webp
 !models/
 models/*
 !models/LICENSE-APACHE-2.0.txt

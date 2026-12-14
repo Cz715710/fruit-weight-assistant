@@ -149,8 +149,8 @@ class FruitSelectionHTTPTests(unittest.TestCase):
         self.assertEqual(self.post(instance_ids=["single"])[0], 409)
 
     def test_border_masks_excluded_and_selection_status_in_history(self):
-        # Some detections only supply an occlusion flag. A mask ending at the top
-        # of the frame is sufficient to exclude the incomplete background fruit.
+
+
         left = fruit("i1", "orange", 100, box=[0, 0, 169, 68],
                      mask=[[0, 35], [76, 68], [164, 20], [169, 0], [0, 0]])
         right = fruit("i2", "orange", 245, box=[171, 0, 324, 69],

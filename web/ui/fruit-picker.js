@@ -18,7 +18,7 @@ function contour({ mask, box }) {
   return [[x1, y1], [x2, y1], [x2, y2], [x1, y2]];
 }
 
-// Keep the original image order and IDs. Only the selection is mutable.
+
 export function fruitSelection(obs, preferred, previous) {
   const items = obs.detected_instances.map((raw, index) => {
     const item = { ...raw, id: raw.instance_id || raw.id, number: fruitNumber(raw, index), polygon: contour(raw) };
@@ -32,7 +32,7 @@ export function fruitSelection(obs, preferred, previous) {
   let active = groups.find((g) => g.label === preferred && g.eligible.length) ||
     groups.reduce((a, b) => b.eligible.length > a.eligible.length ? b : a);
   const selected = new Set(active.eligible.map((item) => item.id));
-  // Each type keeps its own subset, but a submission always has exactly one type.
+
   const subsets = new Map();
   if (obs.capture_token && previous?.token === obs.capture_token) {
     const choices = Array.isArray(previous.groups) ? previous.groups : [previous];
@@ -71,7 +71,7 @@ export function fruitSelection(obs, preferred, previous) {
   function toggle(id) {
     const item = items.find((entry) => entry.id === id);
     if (!item || item.disabledReason) return;
-    // A direct tap selects just that fruit. Tabs restore each earlier selection.
+
     if (item.label !== active.label) {
       subsets.set(active.label, [...selected]);
       selected.clear();

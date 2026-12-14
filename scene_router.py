@@ -68,12 +68,12 @@ def close_contours(instances):
         id1, (x1, y1, x2, y2), mask1 = first
         id2, (u1, v1, u2, v2), mask2 = second
         limit = max(3.0, 0.025 * min(x2 - x1, y2 - y1, u2 - u1, v2 - v1))
-        # Reject only boxes separated by more than the tolerance. Tangent
-        # fruit can have exactly zero box overlap in one dimension.
+
+
         if max(x1, u1) - min(x2, u2) > limit or max(y1, v1) - min(y2, v2) > limit:
             continue
-        # Simplifying a mask may remove the vertex at the point of contact.
-        # Check against both sets of edges, not just the remaining vertices.
+
+
         interior1 = [(x, y) for x, y in mask1 if u1 - limit <= x <= u2 + limit and v1 - limit <= y <= v2 + limit]
         interior2 = [(u, v) for u, v in mask2 if x1 - limit <= u <= x2 + limit and y1 - limit <= v <= y2 + limit]
         if _near_boundary(interior1, mask2, limit) or _near_boundary(interior2, mask1, limit):

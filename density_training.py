@@ -51,7 +51,7 @@ def _reference(catalog, row):
                     and e["cultivar"].casefold() == row["cultivar"].casefold()), None)
     if not (generic or matched):
         raise ValueError("找不到同品类通用或该品种密度条目")
-    # Some species have only one cultivar-specific published value. Keep its identity visible.
+
     return generic or matched, matched or generic
 
 
@@ -76,7 +76,7 @@ def wav_features(payload):
         raise ValueError("削波过多")
     mono = np.mean(normalized, axis=1)
     mono -= np.median(mono)
-    # Protocol: leave 80 ms quiet, tap once, record the free decay for at least 60 ms.
+
     noise_end = round(rate * 0.08)
     peak = noise_end + int(np.argmax(np.abs(mono[noise_end:])))
     length = round(rate * 0.06)
@@ -191,7 +191,7 @@ def _load_table(path, catalog, window):
 
 
 def _ridge(train, features):
-    # Equal total contribution per fruit, including fruit that appear at several storage times.
+
     counts = defaultdict(int)
     for r in train:
         counts[r["fruit_id"]] += 1

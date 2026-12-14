@@ -4,7 +4,7 @@ import math
 from statistics import median
 
 
-# Engineering gates for comparable top / oblique / side views, not calibrated probabilities.
+
 AUTO_WIDTH_RATIO = 1.22
 MAX_WIDTH_RATIO = 1.60
 MIN_ASSIGNMENT_MARGIN = 0.22
@@ -41,7 +41,7 @@ def _candidate(first, later):
     width_ratio = max(first["width"], later["width"]) / min(first["width"], later["width"])
     if width_ratio > MAX_WIDTH_RATIO:
         return None
-    # The same fruit can look flatter from the side. Width carries more evidence than aspect.
+
     aspect_ratio = max(first["aspect"], later["aspect"]) / min(first["aspect"], later["aspect"])
     cost = math.log(width_ratio) + 0.12 * math.log(aspect_ratio)
     return {"base_id": first["id"], "view_id": later["id"], "width_ratio": width_ratio,
@@ -88,13 +88,13 @@ def _layout_reason(base, other, first, aligned):
     same_ref = (base_ref.get("reference_id") and base_ref.get("reference_id") == other_ref.get("reference_id")
                 and base_ref.get("length_axis") == other_ref.get("length_axis"))
     if same_ref and a and b:
-        # Reversing line endpoints leaves cosine magnitude unchanged.
+
         if abs(math.cos(a[1] - b[1])) < math.cos(math.radians(25)):
             return "参照边在两图中的朝向变化较大，请核对实物对应关系。"
         anchor_offset = b[0] - a[0]
         if any(abs(dx - anchor_offset) > fruit["width"] for fruit, dx in zip(first, offsets)):
             return "果实相对参照边的位置变化较大，请确认果实或参照是否移动。"
-    # Ignore common camera translation. Look for changes in inter-fruit layout.
+
     translation = median(offsets)
     if any(abs(dx - translation) > fruit["width"] * 0.65 for fruit, dx in zip(first, offsets)):
         return "果实之间的横向排列或间距发生变化，请核对是否移动或换果。"

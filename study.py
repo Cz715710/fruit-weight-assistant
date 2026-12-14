@@ -118,7 +118,7 @@ def tie_key(identity):
 
 
 def select_budget(rows, config, policy, budget):
-    # Both offline policies see the same first views. Side-view availability never enters ordering.
+
     eligible = [r for r in rows if r["top"]]
     eligible.sort(key=lambda r: (-priority(r["top"], config, policy), tie_key(r["object_id"])))
     return {r["object_id"] for r in eligible[:budget]}
@@ -196,8 +196,8 @@ def avg(values):
 
 
 def publish_score(out, rows, summaries, contrasts, metadata):
-    # Write complete files first. Publication creates files without overwriting;
-    # a retry after interruption reuses matching files and finishes the missing ones.
+
+
     names = ["per_object.csv", "summary.csv", "paired.csv", "score_manifest.json"]
     out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".score-", dir=str(out)) as temp:

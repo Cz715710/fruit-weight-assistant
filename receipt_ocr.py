@@ -48,8 +48,8 @@ def field_value(text, key):
             return None
         unit, amount = matched.groups()
     tail = text[matched.end():].lstrip()
-    # A second weight in this field, mismatched unit, package multiplier, or
-    # price denominator cannot safely be assigned to this label.
+
+
     if PACK_SUFFIX.match(tail) or VALUE.search(tail) or tail.startswith(("/", "%", "元/", "元每")):
         return None
     return grams(amount, unit, allow_zero=key == "tare")
@@ -77,8 +77,8 @@ def joined_value(lines, pos, text, key):
 
 
 def item_reading(line):
-    # A receipt item, unlike a labelled NET field, might describe only one item.
-    # Keep that scope explicit even when it is the sole item on the slip.
+
+
     if PRICE_ONLY.match(line):
         return None
     line = PRICE_START.split(line, maxsplit=1)[0]
@@ -90,7 +90,7 @@ def item_reading(line):
     prefix = line[:match.start()]
     if not prefix.strip() or not re.search(r"[a-z\u3400-\u9fff]", prefix) or re.search(r"[¥￥$]|单价|金额|规格|含量", prefix):
         return None
-    # A quantity attached to the product name is often its printed pack size.
+
     if not (prefix[-1].isspace() or prefix.endswith(":")):
         return None
     return grams(match.group("num"), match.group("unit"))
@@ -153,8 +153,8 @@ def parse_lines(lines, kind):
     if len(fields["gross"]) == len(fields["tare"]) == 1:
         gross, gi = fields["gross"][0]
         tare, ti = fields["tare"][0]
-        # Never combine fields from unrelated rows/items that happen to share
-        # one receipt. A single pair must be on the same or adjacent OCR rows.
+
+
         nearby = min(abs(i-j) for i in gi for j in ti) <= 1
         if nearby and gross > tare:
             net = float(Decimal(str(gross)) - Decimal(str(tare)))
@@ -168,8 +168,8 @@ def parse_lines(lines, kind):
     hints.sort(key=lambda row: row["line_index"])
     for index, hint in enumerate(hints, 1):
         hint["id"] = "reading-" + str(index)
-    # Consistent printed net and gross/tare may describe the same reading.
-    # Identical weights on two merchandise lines still represent two items.
+
+
     same_order_reading = (len(hints)==2 and {r["kind"] for r in hints}=={"explicit_net","gross_minus_tare"}
                           and not conflict)
     status = "ambiguous" if conflict or (len(hints)>1 and not same_order_reading) else ("candidates" if hints else "no_candidates")

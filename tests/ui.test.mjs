@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createWriter } from '../web/ui/api.js';
-import { showReference } from '../web/ui/views.js';
+import { report, showReference } from '../web/ui/views.js';
+import { panel, content } from './report-panel.mjs';
 import {
   currentCapture,
   guidance,
@@ -236,7 +237,7 @@ test('a rejected supplementary view preserves the first pair and an accepted sid
   order.mass_route = { status: 'estimated', token: 'saved', reference_confirmed: true,
     policy_version: 'p2', prediction_g: 200, models: [{ prediction_g: 150 }, { prediction_g: 250 }] };
   assert.deepEqual(result(order, config), { weight: 200, token: 'saved' });
-  assert.equal(measurementNotes(order, 200), '侧面照未参与估重，保留首图结果。 本次估重可能有偏差，建议用秤复核。');
+  assert.equal(measurementNotes(order, 200), '侧面照未采用，仍按首图估重。 本次估重可能有偏差，建议用秤复核。');
   order.views[1].used = true;
   order.draft.stage = 'side';
   assert.deepEqual(result(order, config), { weight: 100 });
@@ -254,8 +255,54 @@ test('a large spread prompts a simple weight check in live and saved results', (
   order.locked_evidence = { mass_route: order.mass_route };
   delete order.mass_route;
   assert.equal(measurementNotes(order, 207.05), check);
+  order.status = 'verified';
+  order.truth_g = null;
+  assert.equal(measurementNotes(order, 207.05), check);
+  order.truth_g = 207.5;
+  assert.equal(measurementNotes(order, 207.05), '');
+  order.status = 'locked';
+  delete order.truth_g;
   order.locked_evidence.mass_route.models = [{ prediction_g: 208.1 }, { prediction_g: 206 }];
   assert.equal(measurementNotes(order, 207.05), '');
+});
+test('supplementary photo notes are limited to the current estimate', () => {
+  for (const stage of ['side', 'oblique']) {
+    const order = draft();
+    order.observations = [{ stage, accepted: false }];
+    assert.match(measurementNotes(order, 100), stage === 'side' ? /侧面照未采用/ : /斜角照仅供核对/);
+    order.status = 'locked';
+    assert.equal(measurementNotes(order, 100), '');
+  }
+});
+test('current and historical reports omit correction badges and internal 3D calculations', async (t) => {
+  const get = panel(t);
+  const mass_route = { status: 'estimated', prediction_g: 100,
+    perspective: { method: 'coin_cone_v1', diameter_mm: 65.4 } };
+  const views = [{ stage: 'first', image_index: 1, used: true,
+    reference: { label: '盒盖', measurement_line: line, length_mm: 72,
+      plane: { confirmed: true, original_mm: 80 } } }];
+  for (const evidence of [{ mass_route }, { views }]) {
+    for (const status of ['awaiting_choice', 'locked', 'verified']) {
+      const order = { ...draft(), species: 'apple', status, prediction_g: 100,
+        ...(status === 'awaiting_choice' ? evidence : { locked_evidence: evidence }) };
+      if (status === 'verified') order.truth_g = 104;
+      order.draft.instances = [{ instance_id: 'i1', weight_g: 100,
+        dimensions_mm: { major: 69, minor: 65, thickness: 61.2 } }];
+      report(order, 100);
+      assert.equal(get('resultTitle').textContent, '整单估重');
+      assert.equal(get('summary').textContent, '苹果 · 1 颗');
+      assert.equal(get('resultNote').hidden, true);
+      const details = get('fruits').children[0];
+      details.open = true;
+      await details.ontoggle();
+      assert.match(content(details), /约 69 × 65 × 61.2 mm/);
+      assert.match(content(details), /查看照片表面/);
+      assert.doesNotMatch(content(details), /校正|换算|轮廓推算|等效果径|绿色形状|推算厚度|旋转视角/);
+    }
+  }
+  report({ mode: 'practice', views, mass_route }, 100);
+  assert.equal(get('resultTitle').textContent, '练习估重');
+  assert.equal(get('resultNote').hidden, true);
 });
 test('only distant flattened circles give a framing prompt', () => {
   const rim = { part_kind: 'diameter', measurement_line: [[10, 40], [90, 40]],

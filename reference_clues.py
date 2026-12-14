@@ -39,7 +39,7 @@ def _mobile_predictors(detection_dir, recognition_dir):
         cfg = yaml.safe_load((path / "inference.yml").read_text(encoding="utf-8"))
         if cfg["Global"]["model_name"] != "PP-OCRv5_mobile_" + task:
             raise ValueError("所选原生后端要求官方 PP-OCRv5 mobile 模型目录")
-        # Paddle's Windows CPU runtime opens model files through a narrow path API.
+
         staging = (tempfile.TemporaryDirectory(prefix="fruit-ocr-", dir=os.environ.get("FRUIT_OCR_ASCII_TEMP"))
                    if os.name == "nt" and not str(path).isascii() else nullcontext(None))
         with staging as scratch:
@@ -94,7 +94,7 @@ def _mobile_text(image, detection_dir, recognition_dir):
         pts *= [width/rw, height/rh]
         pts[:,0] = np.clip(pts[:,0], 0, width-1)
         pts[:,1] = np.clip(pts[:,1], 0, height-1)
-        # Choose the upper and lower points of each left/right pair. This also handles axis-aligned lines.
+
         left, right = np.split(pts[np.argsort(pts[:,0],kind="stable")], 2)
         tl, bl = left[np.argsort(left[:,1])]
         tr, br = right[np.argsort(right[:,1])]
@@ -133,7 +133,7 @@ def read_text(image):
         return {"status": "not_configured", "lines": []}
     try:
         if os.environ.get("FRUIT_OCR_BACKEND") == "paddle_inference":
-            # Paddle predictors reuse mutable input/output handles across invocations.
+
             with _PREDICTOR_LOCK:
                 return _mobile_text(image, detection_dir, recognition_dir)
         pages = _ocr_engine(detection_dir, recognition_dir).predict(image)

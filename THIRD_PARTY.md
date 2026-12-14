@@ -1,6 +1,6 @@
 # 第三方来源与许可说明
 
-本项目的 [MIT 许可](LICENSE) 适用于团队自有代码。外部模型、数据集、论文、工具和在线服务的权利由各自权利人保留。仓库未附模型权重、第三方运行库、原始数据或用户照片。保留的 [Apache 2.0 许可文本](models/LICENSE-APACHE-2.0.txt) 用于相应上游材料。
+本项目的 [MIT 许可](LICENSE) 适用于团队自有代码。外部模型、数据集、论文、工具和在线服务的权利由各自权利人保留。仓库未附模型权重、第三方运行库、原始数据或用户照片原件。保留的 [Apache 2.0 许可文本](models/LICENSE-APACHE-2.0.txt) 用于相应上游材料。
 
 ## 运行工具
 
@@ -25,4 +25,4 @@
 
 - `densities.json` 仅保留运行用的三个参考常量及出处。文献包括[张彪等，2019](https://doi.org/10.3864/j.issn.0578-1752.2019.01.012)、[Zhu 等，2022](https://doi.org/10.3136/fstr.FSTR-D-21-00178) 和 [Dirpan 等，2015](https://doi.org/10.5891/jafps.41.103)。项目的来源记录将 Zhu 论文标为 CC BY-NC-SA 4.0，Dirpan 出版页未标明再分发许可。这些参考值用于计算，原论文、插图和数据表没有随代码发布。使用原始资料时请查阅对应出版条款。
 - `strawberry_mass.py` 的草莓系数注明 [UC Davis 数据来源](https://doi.org/10.25338/B8V308)。`mass_router.py` 有 ECUSTFD 开发集对照摘要。请核对由数据得到的参数与统计量的使用条件。产品目录和硬币规格保留原出处，示例测试图的作者和来源见 `tests/test_fruit_open_vocab.py`，不含这些图片。
-- 首页和练习中的 `web/media/citrus.webp` 为生成图片，`docs/` 为该练习的界面截图。示例与实际测量数据分开，未使用用户实拍素材。
+- 首页和练习中的 `web/media/citrus.webp` 为生成图片，练习数据与实拍记录分开。操作图解 `web/media/guide-1.webp` 和 `web/media/guide-2.webp` 是使用五颗橘子与白色耳机盒照片的界面示意，未附原始照片。

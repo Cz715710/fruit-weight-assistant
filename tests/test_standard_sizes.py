@@ -56,7 +56,7 @@ class StandardSizesTests(unittest.TestCase):
         target = coin()
         target["polygon"][3] = [140, 138]
         self.assertEqual(len(choices("cny1", target)), 2)
-        # A second, opposite protrusion really does change the longest span.
+
         target["polygon"][15] = [60, 62]
         self.assertEqual(choices("cny1", target), [])
 

@@ -25,6 +25,7 @@ COPY deploy/requirements-linux-amd64.txt ./
 RUN python -m pip install --no-cache-dir --only-binary=:all: -r requirements-linux-amd64.txt \
     && python -m pip check
 COPY server.py workspace_read.py model.py orders.py vision.py vision_adapter.py reference_proposals.py ./
+COPY fruit_storage.py migrate_rds.py dcs_cache.py cloud_check.py ./
 COPY product_specs.py reference_clues.py receipt_ocr.py multiview.py density_training.py ./
 COPY reference_assistant.py reference_assistant_cloud.py reference_dialogue.py standard_sizes.py ruler_reference.py ./
 COPY reference_multiphoto.py reference_visual_search.py market_image_search.py object_surface.py ./
@@ -34,7 +35,7 @@ COPY product_catalog.json references.json densities.json templates.json ./
 COPY web/ ./web/
 COPY models/ ./models/
 USER 10001:10001
-RUN python -c "import paddle.inference, server, zxingcpp; from transformers import RTDetrForObjectDetection, Sam2Model, YolosForObjectDetection, YolosImageProcessorFast"
+RUN python -c "import paddle.inference, server, zxingcpp, psycopg, redis; from cryptography.hazmat.primitives.ciphers.aead import AESGCM; from transformers import RTDetrForObjectDetection, Sam2Model, YolosForObjectDetection, YolosImageProcessorFast"
 EXPOSE 8765
 HEALTHCHECK --interval=30s --timeout=5s --start-period=45s --retries=3 CMD ["python", "-c", "import json, urllib.request; response = urllib.request.urlopen('http://127.0.0.1:8765/api/health', timeout=3); raise SystemExit(json.load(response).get('ok') is not True)"]
 ENTRYPOINT ["python", "server.py"]

@@ -1,4 +1,4 @@
-# Developer environments and generated files
+
 __pycache__/
 *.py[cod]
 .pytest_cache/
@@ -17,7 +17,7 @@ coverage/
 .coverage
 dist/
 build/
-# Local runtime data and photos
+
 local-data/
 local-preview/
 local-phone-test/
@@ -40,7 +40,9 @@ work/
 *.png
 *.webp
 !web/media/citrus.webp
-# Credentials, IDE sessions and model checkpoints
+!web/media/guide-1.webp
+!web/media/guide-2.webp
+
 .env*
 *.env
 .ssh/
@@ -63,7 +65,7 @@ models/*
 *.pdiparams
 *.ckpt
 *.bin
-# Private records and local development files
+
 *.wav
 *.mov
 *.tif
@@ -88,7 +90,6 @@ models/*
 *.gguf
 *.safetensors.index.json
 
-# Screenshots from the offline practice flow
 !docs/home.png
 !docs/reference.png
 !docs/result.png

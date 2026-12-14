@@ -124,7 +124,7 @@ def facts(message, previous, answer=None):
         target = measurement_field(before) or measurement_field(clause[number.end():])
         if not target and _BARE.fullmatch(message):
             target = field
-        # The model can interpret free-form descriptions; only verbatim, unique spans supply numbers.
+
         if not target and answer and message.count(number[0]) == 1:
             roles = [role for role, key in ((DISTANCE, "camera_quote"), (GAP, "gap_quote"))
                      if answer.get(key) == number[0]]

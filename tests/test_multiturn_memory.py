@@ -59,7 +59,7 @@ class MultiTurnMemoryTests(unittest.TestCase):
                        dict(length_quote="40cm", camera_quote="40cm", invalidate_size=True)):
             with self.subTest(fields=fields):
                 state = self.with_length("16。5cm")
-                # The model repeats its old question and may mistake this distance for a new size.
+
                 state = self.ask(state, "40cm", **fields)
                 self.assertEqual(state["plane"]["original_mm"], 165)
                 self.assertEqual(state["plane"]["inputs"]["camera_distance_mm"], 400)

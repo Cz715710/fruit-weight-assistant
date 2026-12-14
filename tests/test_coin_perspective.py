@@ -11,7 +11,7 @@ class CoinPoseTest(unittest.TestCase):
     def test_projected_sphere_touches_known_plane(self):
         def rim(x, y, r):
             return [[x+r*math.cos(i*math.pi/24), y+r*math.sin(i*math.pi/24)] for i in range(48)]
-        # Focal length 1000px, support z=250mm, coin diameter=25mm, sphere radius=40mm.
+
         radius = 1000*40 / math.sqrt(210**2-40**2)
         args = (rim(700, 500, radius), rim(400, 500, 50), [[350, 500], [450, 500]], 25,
                 [[1000, 0, 700], [0, 1000, 500], [0, 0, 1]], [0, 0, -1], round(math.pi*radius**2))
